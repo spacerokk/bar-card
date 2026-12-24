@@ -148,3 +148,14 @@ test("the default icon is the entity's own (state and device class aware)", () =
   const card = makeCard({ entity: 'binary_sensor.door' }, { 'binary_sensor.door': num('off', { device_class: 'door' }) });
   assert.equal(findAll(card.render(), 'ha-state-icon').length, 1);
 });
+
+// Issue #8: config-template-card fills in `max: ${vars[0]}` as a string ('180.0'). The v4.0.8
+// release read any string max as an entity id, found none, used 0 and drew
+// --bar-percent: Infinity%, so no bar. Fixed on main after v4.0.8, so unlike the tests above
+// this one passes on 4.0.9; it fails on v4.0.8 (checked 2026-12-24).
+test('#8: a numeric string max from config-template-card draws the bar', () => {
+  for (const max of ['180.0', '180', ' 180 ']) {
+    const card = makeCard({ entity: 'sensor.a', min: '0', max }, { 'sensor.a': num('103') });
+    assert.match(currentPercent(card.render()), /^57\.22\d*%$/, `max ${JSON.stringify(max)}`);
+  }
+});
