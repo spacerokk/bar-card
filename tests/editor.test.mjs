@@ -112,6 +112,9 @@ describe('accessibility', () => {
     assert.match(visibleText(bad), /Error: Color is not a valid color/);
     assert.doesNotMatch(visibleText(single({ color: '#ff000080' }).render()), /Error/);
     assert.doesNotMatch(visibleText(single().render()), /Error/);
+    // No whitespace around the message, so .error-text:empty hides the red bar while valid
+    // (seen on ha-test 2026-12-24: a red tick under every Color field).
+    assert.match(toHTML(single().render()), /<div class="error-text" aria-live="polite"><\/div>/);
   });
 });
 

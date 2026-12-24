@@ -358,12 +358,10 @@ class BarCardEditor extends i$1 {
         return b `
       <div class="color-field">
         ${this._renderText(label, text, onChange, helper)}
-        <div class="error-text" aria-live="polite">
-          ${invalid
-            ? b `<ha-icon icon="mdi:alert-circle" aria-hidden="true"></ha-icon
-                ><span><strong>Error:</strong> ${label} ${COLOR_ERROR}</span>`
-            : A}
-        </div>
+        <!-- One line: whitespace inside would stop .error-text:empty from hiding the red bar -->
+        <div class="error-text" aria-live="polite">${invalid
+            ? b `<ha-icon icon="mdi:alert-circle" aria-hidden="true"></ha-icon><span><strong>Error:</strong> ${label} ${COLOR_ERROR}</span>`
+            : A}</div>
       </div>
     `;
     }

@@ -231,12 +231,10 @@ export class BarCardEditor extends LitElement {
     return html`
       <div class="color-field">
         ${this._renderText(label, text, onChange, helper)}
-        <div class="error-text" aria-live="polite">
-          ${invalid
-            ? html`<ha-icon icon="mdi:alert-circle" aria-hidden="true"></ha-icon
-                ><span><strong>Error:</strong> ${label} ${COLOR_ERROR}</span>`
-            : nothing}
-        </div>
+        <!-- One line: whitespace inside would stop .error-text:empty from hiding the red bar -->
+        <div class="error-text" aria-live="polite">${invalid
+          ? html`<ha-icon icon="mdi:alert-circle" aria-hidden="true"></ha-icon><span><strong>Error:</strong> ${label} ${COLOR_ERROR}</span>`
+          : nothing}</div>
       </div>
     `;
   }
