@@ -928,6 +928,20 @@ const styles = b `
       color: var(--primary-text-color);
       display: flex;
       justify-content: flex-start;
+      /* Text inside the bar sits on the bar color, which no single text color can read
+         against in both themes (dark theme text on the default blue was 2.0:1). A 1px
+         outline in the card background color puts the text on that color instead:
+         primary text 18.4:1 light, 13.0:1 dark (guide D1). --bar-card-text-shadow: none
+         turns it off. */
+      --bar-card-halo: var(--ha-card-background, var(--card-background-color, #fff));
+      text-shadow: var(
+        --bar-card-text-shadow,
+        -1px -1px 0 var(--bar-card-halo),
+        1px -1px 0 var(--bar-card-halo),
+        -1px 1px 0 var(--bar-card-halo),
+        1px 1px 0 var(--bar-card-halo),
+        0 0 3px var(--bar-card-halo)
+      );
     }
     .contentbar-direction-right {
       flex-direction: row;
@@ -1066,12 +1080,14 @@ const styles = b `
       align-self: center;
       position: relative;
     }
+    /* Secondary text color, not primary at half opacity (2.7:1 light, 1.4:1 dark on the
+       bar): 4.8:1 light, 6.1:1 dark on the card or the halo (guide D1) */
     bar-card-min,
     bar-card-max,
     bar-card-divider {
+      color: var(--secondary-text-color);
       font-size: 10px;
       margin: 2px;
-      opacity: 0.5;
     }
     .min-direction-up {
       margin-top: auto;

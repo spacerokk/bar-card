@@ -1,7 +1,7 @@
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeCard, makeHass, stateObj, BarCard, bundle, infoLog, definedElements } from './helpers/env.mjs';
-import { find, findAll } from './helpers/template.mjs';
+import { find, findAll, toHTML } from './helpers/template.mjs';
 import { shown, cssVar, currentPercent, indicatorText, triggerAction, backgrounds } from './helpers/card.mjs';
 
 const num = (value, attrs = {}) => stateObj(value, { friendly_name: 'A', ...attrs });
@@ -448,6 +448,29 @@ describe('actions and accessibility', () => {
     assert.equal(find(t, 'ha-icon').attrs['aria-hidden'], 'true');
     assert.equal(find(t, 'bar-card-indicator').attrs['aria-hidden'], 'true');
     assert.equal(backgrounds(t)[0].attrs['aria-label'], 'A: 42 %');
+  });
+});
+
+describe('text contrast (guide D1)', () => {
+  const css = () => {
+    const t = makeCard({ entity: 'sensor.a' }, { 'sensor.a': num('1') }).render();
+    return toHTML(t).match(/<style>([\s\S]*?)<\/style>/)[1];
+  };
+  const rule = (selector) => css().match(new RegExp(`(^|\\n)\\s*${selector} \\{([^}]*)\\}`))[2];
+
+  test('text inside the bar has a halo in the card background color, which a theme can turn off', () => {
+    const content = rule('bar-card-contentbar');
+    assert.match(content, /--bar-card-halo: var\(--ha-card-background, var\(--card-background-color, #fff\)\)/);
+    assert.match(content, /text-shadow: var\(\s*--bar-card-text-shadow,/);
+    assert.equal((content.match(/var\(--bar-card-halo\)/g) || []).length, 5);
+  });
+
+  test('min and max use the secondary text color at full opacity', () => {
+    // The rule that sets their size (another rule lists them after bar-card-value).
+    const minmax = [...css().matchAll(/bar-card-min,\s*bar-card-max,\s*bar-card-divider \{([^}]*)\}/g)]
+      .map((m) => m[1]).find((body) => body.includes('font-size'));
+    assert.match(minmax, /color: var\(--secondary-text-color\)/);
+    assert.doesNotMatch(minmax, /opacity/);
   });
 });
 
