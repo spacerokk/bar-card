@@ -15,6 +15,7 @@ import {
   createConfigArray,
   decimalsOf,
   fireEvent,
+  formatNumber,
   mergeDeep,
   referencedEntities,
   resolveNumber,
@@ -60,6 +61,9 @@ export interface BarModel {
   color: string;
   min: number;
   max: number;
+  /** Min and max in the user's number format, for the min/max labels. */
+  minText: string;
+  maxText: string;
   percent: number;
   targetPercent: number | undefined;
   hidden: boolean;
@@ -128,14 +132,15 @@ export function computeBar(hass: HomeAssistant, config: BarCardConfig): BarModel
       ? hass.formatEntityAttributeValue?.(stateObj, config.attribute, attrValue) ?? raw
       : hass.formatEntityState?.(stateObj) ?? raw;
   } else if (config.complementary) {
-    const shown = max - value;
     // Without a precision, round to the inputs' own decimals so 1 - 0.9 shows 0.1, not 0.09999999999999998.
-    display = shown.toFixed(precision ?? Math.max(decimalsOf(attrValue), decimalsOf(max)));
-  } else if (precision !== undefined) {
-    display = value.toFixed(precision);
+    display = formatNumber(max - value, precision ?? Math.max(decimalsOf(attrValue), decimalsOf(max)), hass.locale);
   } else {
-    // Unrounded: the value as the entity reports it ("42.50" stays "42.50"), or as clamped.
-    display = value === toNumber(attrValue) ? raw : String(value);
+    // Without a precision, as many decimals as the entity reports ("42.50" keeps two), or as clamped.
+    const reported = value === toNumber(attrValue) ? attrValue : value;
+    display =
+      precision === undefined && /e/i.test(String(reported))
+        ? String(reported) // exponent notation ("1e+21") is shown as reported
+        : formatNumber(value, precision ?? decimalsOf(reported), hass.locale);
   }
 
   // Severity and the trend indicator follow the value as shown, before complementary.
@@ -169,6 +174,8 @@ export function computeBar(hass: HomeAssistant, config: BarCardConfig): BarModel
     color,
     min,
     max,
+    minText: formatNumber(min, decimalsOf(min), hass.locale),
+    maxText: formatNumber(max, decimalsOf(max), hass.locale),
     percent,
     targetPercent: Number.isNaN(target) ? undefined : percentOf(target, min, max, config.direction),
     hidden: section?.hide === true,
@@ -364,16 +371,16 @@ export class BarCard extends LitElement {
     switch (positions.minmax) {
       case 'outside':
         minMaxOutside = html`
-          <bar-card-min>${bar.min}${unit}</bar-card-min>
+          <bar-card-min>${bar.minText}${unit}</bar-card-min>
           <bar-card-divider>/</bar-card-divider>
-          <bar-card-max>${bar.max}${unit}</bar-card-max>
+          <bar-card-max>${bar.maxText}${unit}</bar-card-max>
         `;
         break;
       case 'inside':
         minMaxInside = html`
-          <bar-card-min class="${up ? 'min-direction-up' : 'min-direction-right'}">${bar.min}${unit}</bar-card-min>
+          <bar-card-min class="${up ? 'min-direction-up' : 'min-direction-right'}">${bar.minText}${unit}</bar-card-min>
           <bar-card-divider>/</bar-card-divider>
-          <bar-card-max>${bar.max}${unit}</bar-card-max>
+          <bar-card-max>${bar.maxText}${unit}</bar-card-max>
         `;
         break;
     }

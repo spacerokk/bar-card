@@ -158,6 +158,48 @@ describe('values', () => {
     assert.equal(value(makeCard({ entity: 'sensor.a', attribute: 'x' }, { 'sensor.a': num('1', { x: 1e21 }) })), '1e+21');
   });
 
+  describe('number format (hass.locale)', () => {
+    const fmt = (number_format, language = 'en', state = '1234.5', config = {}) =>
+      value(makeCard({ entity: 'sensor.a', ...config }, { 'sensor.a': num(state) }, { locale: { language, number_format } }));
+
+    test('the language decides when the number format is language', () => {
+      assert.equal(fmt('language', 'en'), '1,234.5');
+      assert.equal(fmt('language', 'de'), '1.234,5');
+      assert.equal(fmt(undefined, 'de'), '1.234,5');
+    });
+
+    test('each fixed number format', () => {
+      assert.equal(fmt('comma_decimal', 'de'), '1,234.5');
+      assert.equal(fmt('decimal_comma'), '1.234,5');
+      assert.match(fmt('space_comma'), /^1\s234,5$/); // a narrow no-break space; value() collapses whitespace
+      assert.equal(fmt('quote_decimal'), "1'234.5");
+      assert.equal(fmt('none', 'de'), '1234.5');
+      assert.equal(typeof fmt('system'), 'string');
+    });
+
+    test('decimals: as reported, or the decimal setting', () => {
+      assert.equal(fmt('decimal_comma', 'en', '42.50'), '42,50');
+      assert.equal(fmt('decimal_comma', 'en', '42.567', { decimal: 1 }), '42,6');
+      assert.equal(fmt('decimal_comma', 'en', '-0.04', { decimal: 1, min: -1 }), '0,0');
+    });
+
+    test('complementary and min/max labels use the format too', () => {
+      assert.equal(fmt('decimal_comma', 'en', '0.25', { max: 1.5, complementary: true }), '1,25');
+      const card = makeCard(
+        { entity: 'sensor.a', min: 0.5, max: 1500, positions: { minmax: 'inside' } },
+        { 'sensor.a': num('1') },
+        { locale: { language: 'de' } },
+      );
+      const text = toHTML(card.render());
+      assert.match(text, /<bar-card-min[^>]*>0,5/);
+      assert.match(text, /<bar-card-max[^>]*>1.500/);
+    });
+
+    test('a language Intl does not accept falls back to English', () => {
+      assert.equal(fmt(undefined, 'not a tag!'), '1,234.5');
+    });
+  });
+
   test('complementary with an exponent value', () => {
     assert.equal(value(makeCard({ entity: 'sensor.a', complementary: true }, { 'sensor.a': num('1e1') })), '90');
   });

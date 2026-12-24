@@ -149,6 +149,49 @@ function toPrecision(value) {
     const n = toNumber(value);
     return Number.isInteger(n) && n >= 0 && n <= 20 ? n : undefined;
 }
+// The locale for a number format, as HA's frontend maps it (src/common/number/format_number.ts).
+function numberLocale(locale) {
+    switch (locale?.number_format) {
+        case 'comma_decimal':
+            return ['en-US', 'en'];
+        case 'decimal_comma':
+            return ['de', 'es', 'it'];
+        case 'space_comma':
+            return ['fr', 'sv', 'cs'];
+        case 'quote_decimal':
+            return ['de-CH'];
+        case 'system':
+            return undefined;
+        case 'none':
+            return 'en-US';
+        default:
+            return locale?.language;
+    }
+}
+const formatters = new Map();
+/**
+ * A number with `digits` decimal places in the user's number format, as HA shows states:
+ * 1234.5 is "1,234.5" in English, "1.234,5" in German, "1234.5" with number format none.
+ * A negative value that rounds to zero is "0", not "-0".
+ */
+function formatNumber(value, digits, locale) {
+    const fraction = Math.min(digits, 100);
+    const grouping = locale?.number_format !== 'none';
+    const key = JSON.stringify([locale?.number_format, locale?.language, fraction]);
+    let formatter = formatters.get(key);
+    if (!formatter) {
+        const options = { minimumFractionDigits: fraction, maximumFractionDigits: fraction, useGrouping: grouping };
+        try {
+            formatter = new Intl.NumberFormat(numberLocale(locale), options);
+        }
+        catch {
+            // A language tag Intl does not accept
+            formatter = new Intl.NumberFormat('en-US', options);
+        }
+        formatters.set(key, formatter);
+    }
+    return formatter.format(value <= 0 && formatter.format(-value) === formatter.format(0) ? 0 : value);
+}
 function fireEvent(node, type, detail) {
     node.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
 }
@@ -1282,16 +1325,16 @@ function computeBar(hass, config) {
             : hass.formatEntityState?.(stateObj) ?? raw;
     }
     else if (config.complementary) {
-        const shown = max - value;
         // Without a precision, round to the inputs' own decimals so 1 - 0.9 shows 0.1, not 0.09999999999999998.
-        display = shown.toFixed(precision ?? Math.max(decimalsOf(attrValue), decimalsOf(max)));
-    }
-    else if (precision !== undefined) {
-        display = value.toFixed(precision);
+        display = formatNumber(max - value, precision ?? Math.max(decimalsOf(attrValue), decimalsOf(max)), hass.locale);
     }
     else {
-        // Unrounded: the value as the entity reports it ("42.50" stays "42.50"), or as clamped.
-        display = value === toNumber(attrValue) ? raw : String(value);
+        // Without a precision, as many decimals as the entity reports ("42.50" keeps two), or as clamped.
+        const reported = value === toNumber(attrValue) ? attrValue : value;
+        display =
+            precision === undefined && /e/i.test(String(reported))
+                ? String(reported) // exponent notation ("1e+21") is shown as reported
+                : formatNumber(value, precision ?? decimalsOf(reported), hass.locale);
     }
     // Severity and the trend indicator follow the value as shown, before complementary.
     const shownValue = precision !== undefined && !Number.isNaN(value) ? Number(value.toFixed(precision)) : value;
@@ -1324,6 +1367,8 @@ function computeBar(hass, config) {
         color,
         min,
         max,
+        minText: formatNumber(min, decimalsOf(min), hass.locale),
+        maxText: formatNumber(max, decimalsOf(max), hass.locale),
         percent,
         targetPercent: Number.isNaN(target) ? undefined : percentOf(target, min, max, config.direction),
         hidden: section?.hide === true,
@@ -1509,16 +1554,16 @@ class BarCard extends i$1 {
         switch (positions.minmax) {
             case 'outside':
                 minMaxOutside = b `
-          <bar-card-min>${bar.min}${unit}</bar-card-min>
+          <bar-card-min>${bar.minText}${unit}</bar-card-min>
           <bar-card-divider>/</bar-card-divider>
-          <bar-card-max>${bar.max}${unit}</bar-card-max>
+          <bar-card-max>${bar.maxText}${unit}</bar-card-max>
         `;
                 break;
             case 'inside':
                 minMaxInside = b `
-          <bar-card-min class="${up ? 'min-direction-up' : 'min-direction-right'}">${bar.min}${unit}</bar-card-min>
+          <bar-card-min class="${up ? 'min-direction-up' : 'min-direction-right'}">${bar.minText}${unit}</bar-card-min>
           <bar-card-divider>/</bar-card-divider>
-          <bar-card-max>${bar.max}${unit}</bar-card-max>
+          <bar-card-max>${bar.maxText}${unit}</bar-card-max>
         `;
                 break;
         }

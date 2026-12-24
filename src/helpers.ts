@@ -83,6 +83,57 @@ export function toPrecision(value: unknown): number | undefined {
   return Number.isInteger(n) && n >= 0 && n <= 20 ? n : undefined;
 }
 
+/** hass.locale: the user's language and number format (Profile > Number format). */
+export interface LocaleOptions {
+  language?: string;
+  number_format?: string;
+}
+
+// The locale for a number format, as HA's frontend maps it (src/common/number/format_number.ts).
+function numberLocale(locale?: LocaleOptions): string | string[] | undefined {
+  switch (locale?.number_format) {
+    case 'comma_decimal':
+      return ['en-US', 'en'];
+    case 'decimal_comma':
+      return ['de', 'es', 'it'];
+    case 'space_comma':
+      return ['fr', 'sv', 'cs'];
+    case 'quote_decimal':
+      return ['de-CH'];
+    case 'system':
+      return undefined;
+    case 'none':
+      return 'en-US';
+    default:
+      return locale?.language;
+  }
+}
+
+const formatters = new Map<string, Intl.NumberFormat>();
+
+/**
+ * A number with `digits` decimal places in the user's number format, as HA shows states:
+ * 1234.5 is "1,234.5" in English, "1.234,5" in German, "1234.5" with number format none.
+ * A negative value that rounds to zero is "0", not "-0".
+ */
+export function formatNumber(value: number, digits: number, locale?: LocaleOptions): string {
+  const fraction = Math.min(digits, 100);
+  const grouping = locale?.number_format !== 'none';
+  const key = JSON.stringify([locale?.number_format, locale?.language, fraction]);
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    const options = { minimumFractionDigits: fraction, maximumFractionDigits: fraction, useGrouping: grouping };
+    try {
+      formatter = new Intl.NumberFormat(numberLocale(locale), options);
+    } catch {
+      // A language tag Intl does not accept
+      formatter = new Intl.NumberFormat('en-US', options);
+    }
+    formatters.set(key, formatter);
+  }
+  return formatter.format(value <= 0 && formatter.format(-value) === formatter.format(0) ? 0 : value);
+}
+
 export function fireEvent(node: EventTarget, type: string, detail: unknown): void {
   node.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
 }

@@ -14,7 +14,7 @@ export interface HomeAssistant {
   states: Record<string, HassEntity>;
   entities?: Record<string, { display_precision?: number; icon?: string | null } | undefined>;
   language?: string;
-  locale?: { language?: string };
+  locale?: { language?: string; number_format?: string };
   formatEntityState?: (stateObj: HassEntity, state?: string) => string;
   formatEntityAttributeValue?: (stateObj: HassEntity, attribute: string, value?: unknown) => string;
 }
