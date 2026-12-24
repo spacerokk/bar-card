@@ -1,5 +1,5 @@
-/* Bar Card 4.0.9 */
-const CARD_VERSION = "4.0.9";
+/* Bar Card 5.0.0 */
+const CARD_VERSION = "5.0.0";
 
 /******************************************************************************
 Copyright (c) Microsoft Corporation.
