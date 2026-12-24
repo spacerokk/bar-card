@@ -1,645 +1,543 @@
 import './editor';
 
-import { BarCardConfig } from './types';
+import { LitElement, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
+import { property, state } from 'lit/decorators.js';
+import type {
+  ActionConfig,
+  BarCardConfig,
+  HassEntity,
+  HomeAssistant,
+  LovelaceCardEditor,
+  SeveritySection,
+} from './types';
 import { localize } from './localize/localize';
-import { mergeDeep, hasConfigOrEntitiesChanged, createConfigArray, getMaxMinBasedOnType } from './helpers';
+import {
+  createConfigArray,
+  decimalsOf,
+  fireEvent,
+  mergeDeep,
+  referencedEntities,
+  resolveNumber,
+  toNumber,
+  toPrecision,
+} from './helpers';
 import { styles } from './styles';
-import { LovelaceCardEditor, HomeAssistant, domainIcon, computeDomain, handleAction } from 'custom-card-helpers';
-import { LitElement, PropertyValues, html, TemplateResult } from 'lit';
-import { customElement } from 'lit/decorators.js';
-import { actionHandler } from './action-handler-directive';
+import { actionHandler } from './action-handler';
 
-interface Section {
-  text: string
-  color: string
-  from: number
-  to: number
-  icon: boolean
-  hide: boolean
+export { bindActionHandler } from './action-handler';
+
+declare const CARD_VERSION: string;
+
+const DEFAULTS = {
+  animation: { state: 'off', speed: 5 },
+  color: 'var(--bar-card-color, var(--primary-color))',
+  columns: 1,
+  direction: 'right',
+  max: 100,
+  min: 0,
+  positions: { icon: 'outside', indicator: 'outside', name: 'inside', minmax: 'off', value: 'inside' },
+};
+
+// States that mean "no reading": an empty bar, never a full one.
+const NO_READING = new Set(['unavailable', 'unknown']);
+
+const REVERSE_DIRECTIONS = new Set(['right-reverse', 'left-reverse', 'up-reverse', 'down-reverse']);
+
+/** Everything one bar shows, worked out from its config and the entity's state. */
+export interface BarModel {
+  config: BarCardConfig;
+  stateObj: HassEntity;
+  /** The state or attribute value as the entity reports it. */
+  raw: string;
+  /** The reading as a number (after limit_value), or NaN for text states. */
+  value: number;
+  /** The value text shown on the bar (rounded, complementary applied, or translated text). */
+  display: string;
+  unit: string;
+  name: string;
+  /** An explicit icon, or undefined for the entity's own icon (ha-state-icon). */
+  icon: string | undefined;
+  color: string;
+  min: number;
+  max: number;
+  percent: number;
+  targetPercent: number | undefined;
+  hidden: boolean;
 }
 
-@customElement('bar-card')
+interface IndicatorMemory {
+  value: number;
+  text: string;
+  toggle: boolean;
+  animation: string;
+}
+
+// An unset tap or hold action still does something: HA opens more-info.
+const isActive = (action: ActionConfig | undefined): boolean => (action?.action ?? 'more-info') !== 'none';
+
+function percentOf(value: number, min: number, max: number, direction: string): number {
+  const pct = Math.min(100, Math.max(0, (100 * (value - min)) / (max - min)));
+  return REVERSE_DIRECTIONS.has(direction) ? 100 - pct : pct;
+}
+
+/** The last severity section that matches: text sections by the raw state, the others by range. */
+export function severitySection(sections: SeveritySection[] | undefined, raw: string, value: number): SeveritySection | undefined {
+  if (!Array.isArray(sections)) return undefined;
+  let match: SeveritySection | undefined;
+  for (const section of sections) {
+    if (section.text !== undefined && section.text !== null) {
+      if (String(section.text) === raw) match = section;
+    } else if (!Number.isNaN(value) && value >= toNumber(section.from) && value <= toNumber(section.to)) {
+      match = section;
+    }
+  }
+  return match;
+}
+
+/** Work out one bar. Returns undefined when the entity is missing from hass.states. */
+export function computeBar(hass: HomeAssistant, config: BarCardConfig): BarModel | undefined {
+  const stateObj = config.entity ? hass.states[config.entity] : undefined;
+  if (!stateObj) return undefined;
+
+  const attrValue = config.attribute ? stateObj.attributes[config.attribute] : stateObj.state;
+  // A missing attribute is no reading, not a full bar.
+  const raw = attrValue === undefined || attrValue === null ? 'unknown' : String(attrValue);
+  let value = toNumber(attrValue);
+
+  let max = resolveNumber(hass, config.max);
+  let min = resolveNumber(hass, config.min);
+  if (Number.isNaN(max)) max = 0;
+  if (Number.isNaN(min)) min = 0;
+  // Keep max above min; a max entity that is unavailable resolves to 0.
+  if (max <= min) {
+    if (max === 0 && min === 0) max = 100;
+    else max = min + Math.max(1, Math.abs(min) * 0.1);
+  }
+
+  if (config.limit_value && !Number.isNaN(value)) {
+    value = Math.min(Math.max(value, min), max);
+  }
+
+  // Decimal places: the card's `decimal`, else the entity's display precision (state only).
+  const precision = toPrecision(config.decimal)
+    ?? (config.attribute ? undefined : toPrecision(hass.entities?.[config.entity!]?.display_precision));
+
+  let display: string;
+  if (Number.isNaN(value)) {
+    display = config.attribute
+      ? hass.formatEntityAttributeValue?.(stateObj, config.attribute, attrValue) ?? raw
+      : hass.formatEntityState?.(stateObj) ?? raw;
+  } else if (config.complementary) {
+    const shown = max - value;
+    // Without a precision, round to the inputs' own decimals so 1 - 0.9 shows 0.1, not 0.09999999999999998.
+    display = shown.toFixed(precision ?? Math.max(decimalsOf(attrValue), decimalsOf(max)));
+  } else if (precision !== undefined) {
+    display = value.toFixed(precision);
+  } else {
+    // Unrounded: the value as the entity reports it ("42.50" stays "42.50"), or as clamped.
+    display = value === toNumber(attrValue) ? raw : String(value);
+  }
+
+  // Severity and the trend indicator follow the value as shown, before complementary.
+  const shownValue = precision !== undefined && !Number.isNaN(value) ? Number(value.toFixed(precision)) : value;
+  const section = severitySection(config.severity, raw, shownValue);
+
+  let color: string;
+  if (section?.color) color = section.color;
+  else if (raw === 'unavailable') color = `var(--bar-card-disabled-color, ${config.color})`;
+  else color = config.color;
+
+  const unit = Number.isNaN(value)
+    ? ''
+    : config.unit_of_measurement ?? (config.attribute ? '' : String(stateObj.attributes.unit_of_measurement ?? ''));
+
+  let percent: number;
+  if (!Number.isNaN(value)) percent = percentOf(value, min, max, config.direction);
+  else percent = NO_READING.has(raw) ? 0 : 100;
+
+  const target = resolveNumber(hass, config.target);
+
+  return {
+    config,
+    stateObj,
+    raw,
+    value: shownValue,
+    display,
+    unit,
+    name: config.name ?? String(stateObj.attributes.friendly_name ?? config.entity),
+    icon: section?.icon || config.icon || undefined,
+    color,
+    min,
+    max,
+    percent,
+    targetPercent: Number.isNaN(target) ? undefined : percentOf(target, min, max, config.direction),
+    hidden: section?.hide === true,
+  };
+}
+
+/** The first sensor with a numeric state, for a new card added from the card picker. */
+export function stubEntity(hass?: HomeAssistant): string {
+  if (!hass) return '';
+  const ids = Object.keys(hass.states).filter((id) => id.startsWith('sensor.'));
+  return ids.find((id) => !Number.isNaN(toNumber(hass.states[id].state))) ?? ids[0] ?? '';
+}
+
 export class BarCard extends LitElement {
   public static async getConfigElement(): Promise<LovelaceCardEditor> {
-    return document.createElement('bar-card-editor') as LovelaceCardEditor;
+    return document.createElement('bar-card-editor') as unknown as LovelaceCardEditor;
   }
 
-  public static getStubConfig(): object {
-    return {};
+  public static getStubConfig(hass?: HomeAssistant): object {
+    return { entity: stubEntity(hass) };
   }
 
-  private _hass?: HomeAssistant;
-  private _config!: BarCardConfig;
+  @property({ attribute: false }) public hass?: HomeAssistant;
+  // Set by HA in a sections view ('grid'); with rows set in the Layout tab the card fills its slot.
+  @property({ attribute: false }) public layout?: string;
+  @state() private _config?: BarCardConfig;
   private _configArray: BarCardConfig[] = [];
-  private _stateArray: string[] = [];
-  private _animationState: string[] = [];
-  private _indicatorToggle: boolean[] = [];
-  private _rowAmount = 1;
-
-  protected shouldUpdate(changedProps: PropertyValues): boolean {
-    return hasConfigOrEntitiesChanged(this, changedProps, false);
-  }
+  private _indicators = new Map<string, IndicatorMemory>();
 
   public setConfig(config: BarCardConfig): void {
-    if (!config) {
-      throw new Error(localize('common.invalid_configuration'));
+    if (!config || typeof config !== 'object' || (config.entities !== undefined && !Array.isArray(config.entities))) {
+      throw new Error(localize('common.invalid_configuration', this.hass));
     }
-
-    this._config = mergeDeep(
-      {
-        animation: {
-          state: 'off',
-          speed: 5,
-        },
-        color: 'var(--bar-card-color, var(--primary-color))',
-        columns: 1,
-        direction: 'right',
-        max: 100,
-        min: 0,
-        positions: {
-          icon: 'outside',
-          indicator: 'outside',
-          name: 'inside',
-          minmax: 'off',
-          value: 'inside',
-        },
-      },
-      config,
-    );
-
-    if (this._config.stack == 'horizontal') this._config.columns = this._config.entities.length;
-    this._configArray = createConfigArray(this._config);
-    this._rowAmount = this._configArray.length / this._config.columns;
+    const merged = mergeDeep(DEFAULTS, config as unknown as Record<string, unknown>) as unknown as BarCardConfig;
+    // stack: horizontal puts every bar on one row.
+    if (merged.stack === 'horizontal' && Array.isArray(merged.entities)) merged.columns = merged.entities.length;
+    this._config = merged;
+    this._configArray = createConfigArray(merged);
   }
 
-  private _showMoreInfo(entityId: string) {
-    this.dispatchEvent(
-      new CustomEvent('hass-more-info', {
-        bubbles: true,
-        composed: true,
-        detail: { entityId },
-      }),
-    );
+  // Repaint only when one of the entities a bar reads changed (or the config, layout or
+  // language). The max, min and target entities count too: a bar scaled by an entity
+  // stayed stale when only that entity changed.
+  protected shouldUpdate(changedProps: PropertyValues): boolean {
+    if (!this._config) return false;
+    if ([...changedProps.keys()].some((key) => key !== 'hass')) return true;
+    const oldHass = changedProps.get('hass') as HomeAssistant | undefined;
+    if (!oldHass || !this.hass) return true;
+    if (oldHass.locale?.language !== this.hass.locale?.language) return true;
+    return this._configArray.some((config) =>
+      referencedEntities(config).some((id) => oldHass.states[id] !== this.hass!.states[id]));
   }
 
-  private _handleAction(ev: CustomEvent): void {
-    if (this._hass && ev.detail && ev.detail.action) {
-      // Get the config for this specific bar from the target element's dataset
-      const configIndex = parseInt((ev.target as HTMLElement).dataset.configIndex || '0');
-      const config = this._configArray[configIndex] || this._config;
-      
-      handleAction(ev.target as HTMLElement, this._hass, config, ev.detail.action);
-    }
+  private _columns(): number {
+    const columns = Math.floor(toNumber(this._config?.columns));
+    return columns >= 1 ? columns : 1;
   }
 
-
-  protected render(): TemplateResult | void {
-    if (!this._config || !this._hass) {
-      return html``;
+  // Indicator text and animation class for a bar, updated only when its value changes, so
+  // a repaint for another bar does not cut its fade short.
+  private _indicator(key: string, value: number): IndicatorMemory {
+    const memory = this._indicators.get(key) ?? { value: NaN, text: '', toggle: false, animation: '' };
+    if (Number.isNaN(value)) {
+      memory.text = '';
+    } else if (!Number.isNaN(memory.value) && value !== memory.value) {
+      const up = value > memory.value;
+      memory.text = up ? '▲' : '▼';
+      memory.animation = up ? 'increase' : 'decrease';
+      memory.toggle = !memory.toggle;
     }
+    memory.value = value;
+    this._indicators.set(key, memory);
+    return memory;
+  }
+
+  private _fireAction(config: BarCardConfig, action: string): void {
+    const actionConfig: Record<string, unknown> = { entity: config.entity };
+    for (const key of ['tap_action', 'hold_action', 'double_tap_action'] as const) {
+      if (config[key]) actionConfig[key] = config[key];
+    }
+    // HA's own action handling (HA 2023.7+): every action type, confirmations and defaults
+    // (tap and hold open more-info) behave as on HA's own cards.
+    fireEvent(this, 'hass-action', { config: actionConfig, action });
+  }
+
+  protected render(): TemplateResult | typeof nothing {
+    if (!this._config || !this.hass) return nothing;
+    const config = this._config;
+    const fill = this.layout === 'grid' && config.grid_options?.rows !== undefined && config.grid_options.rows !== 'auto';
 
     return html`
       <ha-card
-        .header=${this._config.title ? this._config.title : null}
-        style="${this._config.entity_row ? 'background: #0000; box-shadow: none;' : ''}"
+        class=${fill ? 'fill' : ''}
+        .header=${config.title ? config.title : undefined}
+        style="${config.entity_row ? 'background: #0000; box-shadow: none;' : ''}"
       >
         <div
           id="states"
           class="card-content"
-          style="${this._config.entity_row ? 'padding: 0px;' : ''} ${this._config.direction == 'up'
-        ? ''
-        : 'flex-grow: 0;'}"
+          style="${config.entity_row ? 'padding: 0px;' : ''} ${config.direction == 'up' ? '' : 'flex-grow: 0;'}"
         >
-          ${this._createBarArray()}
+          ${this._renderRows()}
         </div>
       </ha-card>
       ${styles}
     `;
   }
 
-  private _createBarArray(): TemplateResult[] {
-    // Create array containing number of bars per row.
-    const columnsArray: number[] = [];
-    for (let i = 0; i < this._configArray.length; i++) {
-      if ((columnsArray.length + 1) * this._config.columns == i) {
-        columnsArray.push(this._config.columns);
-      }
-      if (this._configArray.length == i + 1) {
-        columnsArray.push(this._configArray.length - columnsArray.length * this._config.columns);
-      }
+  private _renderRows(): TemplateResult[] {
+    const columns = this._columns();
+    const rows: TemplateResult[][] = [];
+    this._configArray.forEach((config, index) => {
+      const rowIndex = Math.floor(index / columns);
+      rows[rowIndex] ??= [];
+      const bar = this._renderBar(config, index);
+      if (bar) rows[rowIndex].push(bar);
+    });
+    return rows.map((row) => html`<bar-card-row style="flex-direction: row;">${row}</bar-card-row>`);
+  }
+
+  private _renderBar(config: BarCardConfig, index: number): TemplateResult | undefined {
+    const hass = this.hass!;
+    if (!config.entity) {
+      return html`<div class="warning" style="margin-bottom: 8px;">${localize('common.no_entity', hass)}</div>`;
+    }
+    const bar = computeBar(hass, config);
+    if (!bar) {
+      return html`
+        <div class="warning" style="margin-bottom: 8px;">
+          ${localize('common.entity_not_available', hass)}: ${config.entity}
+        </div>
+      `;
+    }
+    if (bar.hidden) return undefined;
+
+    const up = config.direction == 'up';
+    const positions = config.positions;
+    const indicator = this._indicator(`${index}:${config.entity}`, bar.value);
+
+    // Pixel height: the configured height, else two lines of text.
+    const barHeight: string | number = config.height ?? Math.round(this._lineHeightPx() * 2);
+
+    let alignItems = 'stretch';
+    let backgroundMargin = up ? '0px' : '0px 0px 0px 13px';
+    const barDirection = up ? 'top' : 'right';
+    const flexDirection = up ? 'column-reverse' : 'row';
+    const markerDirection = up ? 'bottom' : 'left';
+    const markerStyle = up ? 'height: 2px; width: 100%;' : 'height: 100%; width: 2px;';
+
+    const iconTemplate = html`
+      <bar-card-iconbar>
+        ${bar.icon
+          ? html`<ha-icon icon="${bar.icon}" aria-hidden="true"></ha-icon>`
+          : html`<ha-state-icon .hass=${hass} .stateObj=${bar.stateObj} aria-hidden="true"></ha-state-icon>`}
+      </bar-card-iconbar>
+    `;
+    let iconOutside;
+    let iconInside;
+    switch (positions.icon) {
+      case 'outside':
+        iconOutside = iconTemplate;
+        break;
+      case 'inside':
+        iconInside = iconTemplate;
+        backgroundMargin = '0px';
+        break;
+      case 'off':
+        backgroundMargin = '0px';
+        break;
     }
 
-    // For each row add contained bars based on columnsArray.
-    const perRowArray: object[] = [];
-    for (let i = 0; i < columnsArray.length; i++) {
-      // For every number in columnsArray add bars.
-      const currentRowArray: TemplateResult[] = [];
-      for (let x = 0; x < columnsArray[i]; x++) {
-        const index = i * this._config.columns + x;
-        const config = this._configArray[index];
-        const state = this._hass!.states[config.entity];
-        if (!state) {
-          currentRowArray.push(html`
-            <div class="warning" style="margin-bottom: 8px;">
-              ${localize('common.entity_not_available')}: ${config.entity}
-            </div>
-          `);
-          continue
-        }
-
-        // If attribute is defined use attribute value as bar value.
-        let entityState;
-        if (config.attribute) {
-          entityState = state.attributes[config.attribute];
-        } else {
-          entityState = state.state;
-        }
-
-        // Contine if severity hide is defined.
-        if (config.severity) {
-          if (this._computeSeverityVisibility(entityState, index)) {
-            continue;
-          }
-        }
-
-        // If limit_value is defined limit the displayed value to min and max.
-        let max = getMaxMinBasedOnType(this._hass, config.max);
-        let min = getMaxMinBasedOnType(this._hass, config.min);
-        
-        // Ensure max > min relationship; provide fallbacks if needed
-        if (max <= min) {
-          // If both are 0 (invalid), use default range
-          if (max === 0 && min === 0) {
-            min = 0;
-            max = 100;
-          } else {
-            // Ensure max is always greater than min
-            max = min + Math.max(1, Math.abs(min) * 0.1);
-          }
-        }
-        if (config.limit_value) {
-          entityState = Math.min(entityState, max);
-          entityState = Math.max(entityState, min);
-        }
-
-        // If decimal is defined check if NaN and apply number fix.
-        if (!isNaN(Number(entityState))) {
-          if (config.decimal == 0) entityState = Number(entityState).toFixed(0);
-          else if (config.decimal) entityState = Number(entityState).toFixed(config.decimal);
-        }
-
-        // Figure out the bar's pixel height.
-        const defaultHeight = Math.round(this._getLineHeightPx() * 2);
-        const barHeight: string | number = config.height ?? defaultHeight;
-
-        // Set style variables based on direction.
-        let alignItems = 'stretch';
-        let backgroundMargin = '0px 0px 0px 13px';
-        let barDirection = 'right';
-        let flexDirection = 'row';
-        let markerDirection = 'left';
-        let markerStyle = 'height: 100%; width: 2px;';
-
-        switch (config.direction) {
-          case 'right':
-            barDirection = 'right';
-            markerDirection = 'left';
-            break
-          case 'up':
-            backgroundMargin = '0px';
-            barDirection = 'top';
-            flexDirection = 'column-reverse';
-            markerDirection = 'bottom';
-            markerStyle = 'height: 2px; width: 100%;';
-            break
-        }
-
-        // Set icon position html.
-        let iconOutside;
-        let iconInside;
-        let icon;
-        if (this._computeSeverityIcon(entityState, index)) {
-          icon = this._computeSeverityIcon(entityState, index);
-        } else if (config.icon) {
-          icon = config.icon;
-        } else if (state.attributes.icon) {
-          icon = state.attributes.icon;
-        } else {
-          icon = domainIcon(computeDomain(config.entity), entityState);
-        }
-        switch (config.positions.icon) {
-          case 'outside':
-            iconOutside = html`
-              <bar-card-iconbar>
-                <ha-icon icon="${icon}"></ha-icon>
-              </bar-card-iconbar>
-            `;
-            break
-          case 'inside':
-            iconInside = html`
-              <bar-card-iconbar>
-                <ha-icon icon="${icon}"></ha-icon>
-              </bar-card-iconbar>
-            `;
-            backgroundMargin = '0px';
-            break
-          case 'off':
-            backgroundMargin = '0px';
-            break
-        }
-
-        // Check for configured name otherwise use friendly name.
-        const name = config.name ? config.name : state.attributes.friendly_name;
-
-        // Set name html based on position.
-        let nameOutside;
-        let nameInside;
-        switch (config.positions.name) {
-          case 'outside':
-            nameOutside = html`
-              <bar-card-name
-                class="${config.entity_row ? 'name-outside' : ''}"
-                style="${config.direction == 'up' ? '' : config.width ? `width: calc(100% - ${config.width});` : ''}"
-                >${name}</bar-card-name
-              >
-            `;
-            backgroundMargin = '0px';
-            break
-          case 'inside':
-            nameInside = html`
-              <bar-card-name>${name}</bar-card-name>
-            `;
-            break
-          case 'off':
-            break;
-        }
-
-        // Check for configured unit of measurement otherwise use attribute value.
-        let unitOfMeasurement;
-        if (isNaN(Number(entityState))) {
-          unitOfMeasurement = '';
-        } else {
-          if (config.unit_of_measurement) {
-            unitOfMeasurement = config.unit_of_measurement;
-          } else {
-            unitOfMeasurement = state.attributes.unit_of_measurement;
-          }
-        }
-
-        // Set min and max html based on position.
-        let minMaxOutside;
-        let minMaxInside;
-        switch (config.positions.minmax) {
-          case 'outside':
-            minMaxOutside = html`
-              <bar-card-min>${max}${unitOfMeasurement}</bar-card-min>
-              <bar-card-divider>/</bar-card-divider>
-              <bar-card-max>${max}${unitOfMeasurement}</bar-card-max>
-            `;
-            break
-          case 'inside':
-            minMaxInside = html`
-              <bar-card-min class="${config.direction == 'up' ? 'min-direction-up' : 'min-direction-right'}"
-                >${min}${unitOfMeasurement}</bar-card-min
-              >
-              <bar-card-divider>/</bar-card-divider>
-              <bar-card-max> ${max}${unitOfMeasurement}</bar-card-max>
-            `;
-            break
-          case 'off':
-            break;
-        }
-
-        // Set value html based on position.
-        let valueOutside;
-        let valueInside;
-        switch (config.positions.value) {
-          case 'outside':
-            valueOutside = html`
-              <bar-card-value class="${config.direction == 'up' ? 'value-direction-up' : 'value-direction-right'}"
-                >${config.complementary ? max - entityState : entityState} ${unitOfMeasurement}</bar-card-value
-              >
-            `;
-            break
-          case 'inside':
-            valueInside = html`
-              <bar-card-value
-                class="${config.positions.minmax == 'inside'
-                ? ''
-                : config.direction == 'up'
-                  ? 'value-direction-up'
-                  : 'value-direction-right'}"
-                >${config.complementary ? max - entityState : entityState} ${unitOfMeasurement}</bar-card-value
-              >
-            `;
-            break
-          case 'off':
-            backgroundMargin = '0px';
-            break
-        }
-
-        // Set indicator and animation state based on value change.
-        let indicatorText = '';
-        if (entityState > this._stateArray[index]) {
-          indicatorText = '▲';
-          if (config.direction == 'up') this._animationState[index] = 'animation-increase-vertical';
-          else this._animationState[index] = 'animation-increase';
-        } else if (entityState < this._stateArray[index]) {
-          indicatorText = '▼';
-          if (config.direction == 'up') this._animationState[index] = 'animation-decrease-vertical';
-          else this._animationState[index] = 'animation-decrease';
-        } else {
-          this._animationState[index] = this._animationState[index];
-        }
-        if (isNaN(Number(entityState))) {
-          indicatorText = '';
-        }
-
-        // Set bar color.
-        const barColor = this._computeBarColor(entityState, index);
-
-        // Set indicator html based on position.
-        let indicatorOutside;
-        let indicatorInside;
-        const fadeName = this._indicatorToggle[index] ? 'bar-card-indicator-fade-a' : 'bar-card-indicator-fade-b';
-        const indicatorStyleFade = indicatorText ? `opacity:1; animation: ${fadeName} 2s forwards;` : '';
-        switch (config.positions.indicator) {
-          case 'outside':
-            indicatorOutside = html`
-              <bar-card-indicator
-                class="${config.direction == 'up' ? '' : 'indicator-direction-right'}"
-                style="--bar-color: ${barColor}; ${indicatorStyleFade}"
-                >${indicatorText}</bar-card-indicator
-              >
-            `;
-            break
-          case 'inside':
-            indicatorInside = html`
-              <bar-card-indicator style="--bar-color: ${barColor}; ${indicatorStyleFade}">${indicatorText}</bar-card-indicator>
-            `;
-            break
-          case 'off':
-            break;
-        }
-
-        // Set bar percent and marker percent based on value difference.
-        const barPercent = this._computePercent(entityState, index, max, min);
-        const targetMarkerPercent = this._computePercent(config.target, index, max, min);
-        let targetStartPercent = barPercent;
-        let targetEndPercent = this._computePercent(config.target, index, max, min);
-        if (targetEndPercent < targetStartPercent) {
-          targetStartPercent = targetEndPercent;
-          targetEndPercent = barPercent;
-        }
-
-        // Set bar width if configured.
-        let barWidth = '';
-        if (config.width) {
-          alignItems = 'center';
-          barWidth = `width: ${config.width}`;
-        }
-
-        // Set animation state inside array.
-        const animation = this._animationState[index];
-        let animationDirection = 'right';
-        let animationPercent = barPercent * 100;
-        let animationClass = 'animationbar-horizontal';
-        if (animation == 'animation-increase-vertical' || animation == 'animation-decrease-vertical') {
-          animationDirection = 'bottom';
-          animationClass = 'animationbar-vertical';
-          animationPercent = (100 - barPercent) * 100;
-        }
-
-        // Add current bar to row array.
-        currentRowArray.push(html`
-          <bar-card-card
-            style="flex-direction: ${flexDirection}; align-items: ${alignItems};"
+    let nameOutside;
+    let nameInside;
+    switch (positions.name) {
+      case 'outside':
+        nameOutside = html`
+          <bar-card-name
+            class="${config.entity_row ? 'name-outside' : ''}"
+            style="${up ? '' : config.width ? `width: calc(100% - ${config.width});` : ''}"
+            >${bar.name}</bar-card-name
           >
-            ${iconOutside} ${indicatorOutside} ${nameOutside}
-            <bar-card-background
-              style="margin: ${backgroundMargin}; height: ${barHeight}${typeof barHeight === 'number' ? 'px' : ''}; ${barWidth}"
-              data-config-index="${index}"
-              ${actionHandler(this, {
-                hasDoubleClick: config.double_tap_action !== undefined,
-              })}
-              @action=${this._handleAction}
-            >
-              <bar-card-backgroundbar style="--bar-color: ${barColor};"></bar-card-backgroundbar>
-              ${config.animation.state === 'on'
-                ? html`
-                    <bar-card-animationbar
-                      style="animation: ${animation} ${config.animation.speed}s infinite ease-out;
-                             --bar-percent: ${animationPercent}%;
-                             --bar-color: ${barColor};
-                             --animation-direction: ${animationDirection};"
-                      class="${animationClass}"
-                    ></bar-card-animationbar>
-                  `
-                : ''}
-              <bar-card-currentbar
-                style="--bar-color: ${barColor};
-                       --bar-percent: ${barPercent}%;
-                       --bar-direction: ${barDirection}"
-              ></bar-card-currentbar>
-              ${config.target
-                ? html`
-                    <bar-card-targetbar
-                      style="--bar-color: ${barColor};
-                             --bar-percent: ${targetStartPercent}%;
-                             --bar-target-percent: ${targetEndPercent}%;
-                             --bar-direction: ${barDirection};"
-                    ></bar-card-targetbar>
-                    <bar-card-markerbar
-                      style="--bar-color: ${barColor};
-                             --bar-target-percent: ${targetMarkerPercent}%;
-                             ${markerDirection}: calc(${targetMarkerPercent}% - 1px);
-                             ${markerStyle}"
-                    ></bar-card-markerbar>
-                  `
-                : ''}
-              <bar-card-contentbar
-                class="${config.direction === 'up'
-                  ? 'contentbar-direction-up'
-                  : 'contentbar-direction-right'}"
-              >
-                ${iconInside} ${indicatorInside} ${nameInside} ${minMaxInside} ${valueInside}
-              </bar-card-contentbar>
-            </bar-card-background>
-            ${minMaxOutside} ${valueOutside}
-          </bar-card-card>
-        `);
-
-
-        // Set entity state inside array if changed.
-        if (entityState !== this._stateArray[index]) {
-          this._stateArray[index] = entityState;
-        }
-
-        // toggle fade animation name for next time
-        this._indicatorToggle[index] = !this._indicatorToggle[index];
-      }
-
-      // Add all bars for this row to array.
-      perRowArray.push(currentRowArray);
+        `;
+        backgroundMargin = '0px';
+        break;
+      case 'inside':
+        nameInside = html`<bar-card-name>${bar.name}</bar-card-name>`;
+        break;
     }
 
-    // Create array containing all rows.
-    let rowFlexDirection = 'column';
-    if (this._config.columns || this._config.stack) rowFlexDirection = 'row';
-
-    const rowArray: TemplateResult[] = [];
-    for (const row of perRowArray) {
-      rowArray.push(html`
-        <bar-card-row style="flex-direction: ${rowFlexDirection};">${row}</bar-card-row>
-      `);
+    const unit = bar.unit;
+    let minMaxOutside;
+    let minMaxInside;
+    switch (positions.minmax) {
+      case 'outside':
+        minMaxOutside = html`
+          <bar-card-min>${bar.min}${unit}</bar-card-min>
+          <bar-card-divider>/</bar-card-divider>
+          <bar-card-max>${bar.max}${unit}</bar-card-max>
+        `;
+        break;
+      case 'inside':
+        minMaxInside = html`
+          <bar-card-min class="${up ? 'min-direction-up' : 'min-direction-right'}">${bar.min}${unit}</bar-card-min>
+          <bar-card-divider>/</bar-card-divider>
+          <bar-card-max>${bar.max}${unit}</bar-card-max>
+        `;
+        break;
     }
-    return rowArray;
+
+    const valueText = unit ? `${bar.display} ${unit}` : bar.display;
+    let valueOutside;
+    let valueInside;
+    switch (positions.value) {
+      case 'outside':
+        valueOutside = html`
+          <bar-card-value class="${up ? 'value-direction-up' : 'value-direction-right'}">${valueText}</bar-card-value>
+        `;
+        break;
+      case 'inside':
+        valueInside = html`
+          <bar-card-value
+            class="${positions.minmax == 'inside' ? '' : up ? 'value-direction-up' : 'value-direction-right'}"
+            >${valueText}</bar-card-value
+          >
+        `;
+        break;
+      case 'off':
+        backgroundMargin = '0px';
+        break;
+    }
+
+    const fadeName = indicator.toggle ? 'bar-card-indicator-fade-a' : 'bar-card-indicator-fade-b';
+    const indicatorStyleFade = indicator.text ? `opacity:1; animation: ${fadeName} 2s forwards;` : '';
+    let indicatorOutside;
+    let indicatorInside;
+    switch (positions.indicator) {
+      case 'outside':
+        indicatorOutside = html`
+          <bar-card-indicator
+            aria-hidden="true"
+            class="${up ? '' : 'indicator-direction-right'}"
+            style="--bar-color: ${bar.color}; ${indicatorStyleFade}"
+            >${indicator.text}</bar-card-indicator
+          >
+        `;
+        break;
+      case 'inside':
+        indicatorInside = html`
+          <bar-card-indicator aria-hidden="true" style="--bar-color: ${bar.color}; ${indicatorStyleFade}"
+            >${indicator.text}</bar-card-indicator
+          >
+        `;
+        break;
+    }
+
+    let targetStart = bar.percent;
+    let targetEnd = bar.targetPercent ?? bar.percent;
+    if (targetEnd < targetStart) [targetStart, targetEnd] = [targetEnd, targetStart];
+
+    let barWidth = '';
+    if (config.width) {
+      alignItems = 'center';
+      barWidth = `width: ${config.width}`;
+    }
+
+    // The background-size animation draws 1% of a gradient image, so its size is percent x 100.
+    const animation = indicator.animation ? `animation-${indicator.animation}${up ? '-vertical' : ''}` : '';
+    const animationDirection = up ? 'bottom' : 'right';
+    const animationClass = up ? 'animationbar-vertical' : 'animationbar-horizontal';
+    const animationPercent = up ? (100 - bar.percent) * 100 : bar.percent * 100;
+
+    // Keyboard and screen readers: the bar is a button when it has an action (tap and hold
+    // open more-info unless set to none), and its name says what it shows (guide D4, D5).
+    const interactive = isActive(config.tap_action) || isActive(config.hold_action)
+      || (config.double_tap_action !== undefined && isActive(config.double_tap_action));
+    const label = `${bar.name}: ${valueText}`;
+
+    return html`
+      <bar-card-card style="flex-direction: ${flexDirection}; align-items: ${alignItems};">
+        ${iconOutside} ${indicatorOutside} ${nameOutside}
+        <bar-card-background
+          style="margin: ${backgroundMargin}; height: ${barHeight}${typeof barHeight === 'number' ? 'px' : ''}; ${barWidth}"
+          role=${interactive ? 'button' : 'img'}
+          tabindex=${interactive ? '0' : nothing}
+          aria-label=${label}
+          aria-keyshortcuts=${interactive && config.hold_action ? 'Shift+Enter' : nothing}
+          ${actionHandler({ hasDoubleClick: config.double_tap_action !== undefined })}
+          @action=${(ev: CustomEvent) => this._fireAction(config, ev.detail.action)}
+        >
+          <bar-card-backgroundbar style="--bar-color: ${bar.color};"></bar-card-backgroundbar>
+          ${config.animation?.state === 'on'
+            ? html`
+                <bar-card-animationbar
+                  style="animation: ${animation} ${config.animation.speed}s infinite ease-out;
+                         --bar-percent: ${animationPercent}%;
+                         --bar-color: ${bar.color};
+                         --animation-direction: ${animationDirection};"
+                  class="${animationClass}"
+                ></bar-card-animationbar>
+              `
+            : ''}
+          <bar-card-currentbar
+            style="--bar-color: ${bar.color}; --bar-percent: ${bar.percent}%; --bar-direction: ${barDirection}"
+          ></bar-card-currentbar>
+          ${bar.targetPercent !== undefined
+            ? html`
+                <bar-card-targetbar
+                  style="--bar-color: ${bar.color};
+                         --bar-percent: ${targetStart}%;
+                         --bar-target-percent: ${targetEnd}%;
+                         --bar-direction: ${barDirection};"
+                ></bar-card-targetbar>
+                <bar-card-markerbar
+                  style="--bar-color: ${bar.color};
+                         --bar-target-percent: ${bar.targetPercent}%;
+                         ${markerDirection}: calc(${bar.targetPercent}% - 1px);
+                         ${markerStyle}"
+                ></bar-card-markerbar>
+              `
+            : ''}
+          <bar-card-contentbar class="${up ? 'contentbar-direction-up' : 'contentbar-direction-right'}">
+            ${iconInside} ${indicatorInside} ${nameInside} ${minMaxInside} ${valueInside}
+          </bar-card-contentbar>
+        </bar-card-background>
+        ${minMaxOutside} ${valueOutside}
+      </bar-card-card>
+    `;
   }
 
-  private _computeBarColor(value: string, index: number): string {
-    const config = this._configArray[index];
-    let barColor: string
-    if (config.severity) {
-      barColor = this._computeSeverityColor(value, index);
-    } else if (value == 'unavailable') {
-      barColor = `var(--bar-card-disabled-color, ${config.color})`;
-    } else {
-      barColor = config.color;
-    }
-    return barColor;
-  }
-
-  private _computeSeverityColor(value: string, index: number): string {
-    const config = this._configArray[index];
-    const numberValue = Number(value);
-    const sections = config.severity;
-    let color: undefined | string;
-
-    if (isNaN(numberValue)) {
-      sections.forEach((section: Section) => {
-        if (value == section.text) {
-          color = section.color;
-        }
-      });
-    } else {
-      sections.forEach((section: Section) => {
-        if (numberValue >= section.from && numberValue <= section.to) {
-          color = section.color;
-        }
-      });
-    }
-
-    if (color == undefined) color = config.color;
-    return color;
-  }
-
-  private _computeSeverityVisibility(value: string, index: number): boolean {
-    const config = this._configArray[index];
-    const numberValue = Number(value);
-    const sections = config.severity;
-    let hide = false;
-
-    if (isNaN(numberValue)) {
-      sections.forEach((section: Section) => {
-        if (value == section.text) {
-          hide = section.hide;
-        }
-      });
-    } else {
-      sections.forEach((section: Section) => {
-        if (numberValue >= section.from && numberValue <= section.to) {
-          hide = section.hide;
-        }
-      });
-    }
-    return hide;
-  }
-
-  private _computeSeverityIcon(value: string, index: number): string | boolean {
-    const config = this._configArray[index];
-    const numberValue = Number(value);
-    const sections = config.severity;
-    let icon = false;
-
-    if (!sections) return false;
-
-    if (isNaN(numberValue)) {
-      sections.forEach((section: Section) => {
-        if (value == section.text) {
-          icon = section.icon;
-        }
-      });
-    } else {
-      sections.forEach((section: Section) => {
-        if (numberValue >= section.from && numberValue <= section.to) {
-          icon = section.icon;
-        }
-      });
-    }
-    return icon;
-  }
-
-  private _computePercent(value: string, index: number, max: number, min: number): number {
-    const config = this._configArray[index];
-    const numberValue = Number(value);
-
-    if (value == 'unavailable') return 0;
-    if (isNaN(numberValue)) return 100;
-    
-    // Prevent division by zero when max equals min
-    if (max === min) {
-      return numberValue >= max ? 100 : 0;
-    }
-
-    switch (config.direction) {
-      case 'right-reverse':
-      case 'left-reverse':
-      case 'up-reverse':
-      case 'down-reverse':
-        return 100 - (100 * (numberValue - min)) / (max - min);
-      default:
-        return (100 * (numberValue - min)) / (max - min);
-    }
-  }
-
-  // Always returns a pixel value; never throws or NaNs
-  private _getLineHeightPx(): number {
+  // The page's line height in pixels; never throws or returns NaN.
+  private _lineHeightPx(): number {
     try {
-      const s = getComputedStyle(document.body);
-
-      // 1. Pixel value most browsers provide
-      const px = parseFloat(s.lineHeight);
-      if (!isNaN(px) && isFinite(px)) return px;
-
-      // 2. Multiplier × font‑size
-      const font = parseFloat(s.fontSize) || 14;
-      const mult = parseFloat(s.getPropertyValue('--ha-line-height-normal'));
-      if (!isNaN(mult) && isFinite(mult)) return font * mult;
-    } catch { /* ignore and fall back */ }
-
-    // 3. Absolute fallback keeps the card visible
+      const style = getComputedStyle(document.body);
+      const px = parseFloat(style.lineHeight);
+      if (Number.isFinite(px)) return px;
+      const font = parseFloat(style.fontSize) || 14;
+      const mult = parseFloat(style.getPropertyValue('--ha-line-height-normal'));
+      if (Number.isFinite(mult)) return font * mult;
+    } catch {
+      // Fall through to the fixed default.
+    }
     return 20;
   }
 
-
-  getCardSize(): number {
-    if (this._config.height) {
-      const heightString = this._config.height.toString();
-      const cardSize = Math.trunc((Number(heightString.replace('px', '')) / 50) * this._rowAmount);
-      return cardSize + 1;
-    } else {
-      return this._rowAmount + 1;
-    }
+  // Masonry view height in 50px units. A height that is not in pixels ("3em") gave NaN.
+  public getCardSize(): number {
+    const rows = this._configArray.length / this._columns();
+    const height = parseFloat(String(this._config?.height ?? ''));
+    if (Number.isFinite(height) && height > 0) return Math.trunc((height / 50) * rows) + 1;
+    return Math.ceil(rows) + 1;
   }
 
-  public set hass(value: HomeAssistant | undefined) {
-    const oldVal = this._hass;
-    this._hass = value;
-    // Trigger reactive update for 'hass'
-    this.requestUpdate('hass', oldVal);
+  // Sections view: as tall as its bars, unless rows are set in the Layout tab.
+  public getGridOptions(): object {
+    return { columns: 12, rows: 'auto', min_columns: 3 };
   }
+}
 
-  public get hass(): HomeAssistant | undefined {
-    return this._hass;
-  }
+// Guarded so a second copy of the file (HACS and /local both registered) does not throw.
+if (!customElements.get('bar-card')) {
+  customElements.define('bar-card', BarCard);
+  console.info(`%c BAR-CARD %c ${CARD_VERSION} `, 'color: white; background: #555; font-weight: 700;', 'color: white; background: #1e88e5;');
+  const win = window as unknown as { customCards?: object[] };
+  win.customCards = win.customCards ?? [];
+  win.customCards.push({
+    type: 'bar-card',
+    name: 'Bar Card',
+    description: 'Shows entity values as horizontal or vertical bars.',
+    preview: true,
+    documentationURL: 'https://github.com/spacerokk/bar-card',
+  });
 }

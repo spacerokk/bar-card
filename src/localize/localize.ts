@@ -1,27 +1,18 @@
-import en from './languages/en.json'
-import nb from './languages/nb.json'
+import en from './languages/en.json';
+import nb from './languages/nb.json';
+import type { HomeAssistant } from '../types';
 
-const languages: Record<string, Record<string, Record<string, string>>> = { en, nb }
+type Strings = Record<string, Record<string, string>>;
 
-export function localize(string: string, search: string = '', replace: string = '') {
-  const section = string.split('.')[0]
-  const key = string.split('.')[1]
+const languages: Record<string, Strings> = { en, nb };
 
-  const lang = (localStorage.getItem('selectedLanguage') || 'en').replace(/['"]+/g, '').replace('-', '_')
-
-  let tranlated: string
-
-  try {
-    tranlated = languages[lang][section][key]
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  } catch (error) {
-    tranlated = languages['en'][section][key]
-  }
-
-  if (tranlated === undefined) tranlated = languages['en'][section][key]
-
-  if (search !== '' && replace !== '') {
-    tranlated = tranlated.replace(search, replace)
-  }
-  return tranlated
+// The user's HA language (hass.locale, then hass.language), falling back to English for a
+// language or a string that has no translation. The card used to read localStorage, which
+// HA no longer sets, so it always showed English.
+export function localize(key: string, hass?: HomeAssistant): string {
+  const [section, name] = key.split('.');
+  const lang = (hass?.locale?.language ?? hass?.language ?? 'en').toLowerCase();
+  const strings = languages[lang] ?? languages[lang.split('-')[0]];
+  // Every key the card uses is in en.json.
+  return strings?.[section]?.[name] ?? (en as Strings)[section][name];
 }

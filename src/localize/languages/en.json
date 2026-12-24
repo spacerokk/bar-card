@@ -1,8 +1,7 @@
 {
   "common": {
-    "version": "Version",
     "invalid_configuration": "Invalid configuration",
-    "show_warning": "Show Warning",
-    "entity_not_available": "Entity not available"
+    "entity_not_available": "Entity not available",
+    "no_entity": "No entity set"
   }
 }

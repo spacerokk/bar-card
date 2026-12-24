@@ -1,7 +1,25 @@
 import { html } from 'lit';
 
+// A <style> element in the template rather than static styles: card-mod adds its own <style>
+// to the shadow root, and adopted static styles would come after it in the cascade and
+// override every card-mod rule of equal specificity.
 export const styles = html`
   <style>
+    :host {
+      display: block;
+      height: 100%;
+    }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
     .warning {
       display: block;
       color: black;
@@ -27,6 +45,13 @@ export const styles = html`
       display: flex;
       flex-direction: column;
       height: 100%;
+      box-sizing: border-box;
+    }
+    /* Rows set in a sections view's Layout tab fix the slot height: the card fills it, and
+       bars that need more room are cut at the card's edge instead of drawing over the card
+       below (guide D7) */
+    ha-card.fill {
+      overflow: hidden;
     }
     bar-card-row {
       display: flex;
@@ -48,9 +73,18 @@ export const styles = html`
       margin-right: 0px;
     }
     bar-card-background {
-      cursor: pointer;
       flex-grow: 1;
       position: relative;
+    }
+    bar-card-background[role='button'] {
+      cursor: pointer;
+    }
+    bar-card-background:focus-visible {
+      outline: 2px solid var(--primary-text-color);
+      outline-offset: 2px;
+    }
+    bar-card-name {
+      overflow-wrap: anywhere;
     }
     bar-card-iconbar {
       color: var(--ha-icon-color);
@@ -182,9 +216,6 @@ export const styles = html`
     }
     .indicator-direction-up {
       margin: 4px;
-    }
-    .indicator-show {
-      animation: bar-card-indicator-fade 2s forwards;
     }
     @keyframes bar-card-indicator-fade-a {
       0% { opacity: 1; }

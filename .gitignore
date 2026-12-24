@@ -1,5 +1,8 @@
 /node_modules/
 /.rpt2_cache/
-package-lock.json
 .vscode
 .idea
+CLAUDE.md
+claude.md
+coverage.lcov
+tests/.build/

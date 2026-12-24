@@ -1,133 +1,98 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { PropertyValues } from 'lit';
-import { HomeAssistant } from 'custom-card-helpers';
-import { BarCardConfig } from './types';
+import type { BarCardConfig, HomeAssistant } from './types';
+
+type AnyObject = Record<string, unknown>;
+
+const isObject = (value: unknown): value is AnyObject =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /**
- * Performs a deep merge of objects and returns new object. Does not modify
- * objects (immutable) and merges arrays via concatenation and filtering.
- *
- * @param {...object} objects - Objects to merge
- * @returns {object} New object with merged key/values
+ * Deep merge into a new object. Objects merge key by key; arrays concatenate (an entity's
+ * severity list is added after the card's, and the last matching section wins). The inputs
+ * are not modified: HA passes a frozen config.
  */
-export function mergeDeep(...objects: any): any {
-  const isObject = (obj: any) => obj && typeof obj === 'object';
-
-  return objects.reduce((prev: any, obj: any) => {
-    Object.keys(obj).forEach(key => {
+export function mergeDeep(...objects: AnyObject[]): AnyObject {
+  return objects.reduce<AnyObject>((prev, obj) => {
+    Object.keys(obj).forEach((key) => {
       const pVal = prev[key];
       const oVal = obj[key];
-
       if (Array.isArray(pVal) && Array.isArray(oVal)) {
-        /* eslint no-param-reassign: 0 */
-        prev[key] = pVal.concat(...oVal);
+        prev[key] = [...pVal, ...oVal];
       } else if (isObject(pVal) && isObject(oVal)) {
         prev[key] = mergeDeep(pVal, oVal);
+      } else if (isObject(oVal)) {
+        prev[key] = mergeDeep(oVal);
       } else {
         prev[key] = oVal;
       }
     });
-
     return prev;
   }, {});
 }
 
-export function mapRange(num: number, in_min: number, in_max: number, out_min: number, out_max: number): number {
-  return ((num - in_min) * (out_max - out_min)) / (in_max - in_min) + out_min;
-}
-
-export function getMaxMinBasedOnType(hass: HomeAssistant | undefined, value: number | string): number {
-  if (typeof value === 'number') {
-    return value;
-  }
-  if (hass === undefined) {
-    return 0;
-  }
-  
-  // Handle string values that might be direct numbers
-  if (typeof value === 'string') {
-    const directNumber = parseFloat(value);
-    if (!isNaN(directNumber)) {
-      return directNumber;
-    }
-  }
-  
-  // Handle entity references
-  if (hass.states[value]) {
-    const parsedValue = parseFloat(hass.states[value].state);
-    if (isNaN(parsedValue)) {
-      return 0;
-    }
-    return parsedValue;
-  }
-  return 0;
-}
-
-// Check if config or Entity changed
-export function hasConfigOrEntitiesChanged(element: any, changedProps: PropertyValues, forceUpdate: boolean): boolean {
-  if (changedProps.has('config') || forceUpdate) {
-    return true;
-  }
-  for (const config of element._configArray) {
-    if (config.entity) {
-      const oldHass = changedProps.get('hass') as HomeAssistant | undefined;
-      if (oldHass) {
-        if (oldHass.states[config.entity] !== element.hass!.states[config.entity]) {
-          return true;
-        } else {
-          continue;
-        }
-      }
-      return true;
-    }
-  }
-  return false;
-}
-
+/** One config per bar: the card config merged with each entry of `entities`. */
 export function createConfigArray(config: BarCardConfig): BarCardConfig[] {
-  const configArray: BarCardConfig[] = [];
-  if (config.entities) {
-    for (const entityConfig of config.entities) {
-      if (typeof entityConfig == 'string') {
-        const clonedObject = mergeDeep({}, config);
-        delete clonedObject.entities;
-        const stringConfig = mergeDeep(clonedObject, { entity: entityConfig });
-        configArray.push(stringConfig);
-      } else if (typeof entityConfig == 'object') {
-        const clonedObject = mergeDeep({}, config);
-        delete clonedObject.entities;
-        const objectConfig = mergeDeep(clonedObject, entityConfig);
-        configArray.push(objectConfig);
-      }
-    }
-  } else {
-    configArray.push(config);
-  }
-  return configArray;
+  if (!Array.isArray(config.entities)) return [config];
+  const base: AnyObject = { ...config };
+  delete base.entities;
+  return config.entities.map((entry) => {
+    const own = typeof entry === 'string' ? { entity: entry } : entry;
+    return mergeDeep(base, own as AnyObject) as unknown as BarCardConfig;
+  });
 }
 
-export function createEditorConfigArray(config: BarCardConfig): BarCardConfig[] {
-  const configArray: BarCardConfig[] = [];
-  if (config.entities) {
-    for (const entityConfig of config.entities) {
-      if (typeof entityConfig == 'string') {
-        const stringConfig = mergeDeep({}, { entity: entityConfig });
-        configArray.push(stringConfig);
-      } else if (typeof entityConfig == 'object') {
-        const objectConfig = mergeDeep({}, entityConfig);
-        configArray.push(objectConfig);
-      }
-    }
-  } else {
-    configArray.push(config);
-  }
-  return configArray;
+/**
+ * A number from a state or attribute value, or NaN. Only numbers and numeric strings count:
+ * Number('') is 0 and Number(true) is 1, which would show an empty or boolean value as a reading.
+ */
+export function toNumber(value: unknown): number {
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string' && value.trim() !== '') return Number(value);
+  return NaN;
 }
 
-export function arrayMove(arr: any[], fromIndex: number, toIndex: number): any[] {
-  const element = arr[fromIndex];
-  const newArray = arr.slice();
-  newArray.splice(fromIndex, 1);
-  newArray.splice(toIndex, 0, element);
-  return newArray;
+/** A min, max or target: a number, a numeric string, or the id of an entity whose state is numeric. */
+export function resolveNumber(hass: HomeAssistant | undefined, value: unknown): number {
+  const direct = toNumber(value);
+  if (!Number.isNaN(direct)) return direct;
+  if (typeof value === 'string' && hass?.states[value]) {
+    return toNumber(hass.states[value].state);
+  }
+  return NaN;
+}
+
+/** Entity ids a bar reads: its entity plus any min, max or target given as an entity. */
+export function referencedEntities(config: BarCardConfig): string[] {
+  const ids: string[] = [];
+  if (typeof config.entity === 'string' && config.entity) ids.push(config.entity);
+  for (const value of [config.min, config.max, config.target]) {
+    if (typeof value === 'string' && Number.isNaN(toNumber(value)) && value.includes('.')) ids.push(value);
+  }
+  return ids;
+}
+
+/** Digits after the decimal point in a number as written ("42.50" -> 2, 7 -> 0). */
+export function decimalsOf(value: unknown): number {
+  const text = String(value);
+  const dot = text.indexOf('.');
+  return dot === -1 || /e/i.test(text) ? 0 : text.length - dot - 1;
+}
+
+/** A decimal places setting as an integer 0-20, or undefined when unset or invalid. */
+export function toPrecision(value: unknown): number | undefined {
+  const n = toNumber(value);
+  return Number.isInteger(n) && n >= 0 && n <= 20 ? n : undefined;
+}
+
+export function fireEvent(node: EventTarget, type: string, detail: unknown): void {
+  node.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
+}
+
+/**
+ * A number field's value for the config, or undefined to remove the key. HA's number selector
+ * sends undefined when a field is cleared; Number() of that would save NaN.
+ */
+export function editorNumber(value: unknown): number | undefined {
+  if (value === '' || value === null || value === undefined) return undefined;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : undefined;
 }

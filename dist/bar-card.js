@@ -1,763 +1,842 @@
-function t(t,e,i,n,a,o){function r(t){if(void 0!==t&&"function"!=typeof t)throw new TypeError("Function expected");return t}for(var s,c=n.kind,l="getter"===c?"get":"setter"===c?"set":"value",d=!e&&t?n.static?t:t.prototype:null,h=e||(d?Object.getOwnPropertyDescriptor(d,n.name):{}),u=!1,p=i.length-1;p>=0;p--){var g={};for(var m in n)g[m]="access"===m?{}:n[m];for(var m in n.access)g.access[m]=n.access[m];g.addInitializer=function(t){if(u)throw new TypeError("Cannot add initializers after decoration has completed");o.push(r(t||null))};var f=(0,i[p])("accessor"===c?{get:h.get,set:h.set}:h[l],g);if("accessor"===c){if(void 0===f)continue;if(null===f||"object"!=typeof f)throw new TypeError("Object expected");(s=r(f.get))&&(h.get=s),(s=r(f.set))&&(h.set=s),(s=r(f.init))&&a.unshift(s)}else(s=r(f))&&("field"===c?a.unshift(s):h[l]=s)}d&&Object.defineProperty(d,n.name,h),u=!0}function e(t,e,i){for(var n=arguments.length>2,a=0;a<e.length;a++)i=n?e[a].call(t,i):e[a].call(t);return n?i:void 0}function i(...t){const e=t=>t&&"object"==typeof t;return t.reduce(((t,n)=>(Object.keys(n).forEach((a=>{const o=t[a],r=n[a];Array.isArray(o)&&Array.isArray(r)?t[a]=o.concat(...r):e(o)&&e(r)?t[a]=i(o,r):t[a]=r})),t)),{})}function n(t,e){if("number"==typeof e)return e;if(void 0===t)return 0;if("string"==typeof e){const t=parseFloat(e);if(!isNaN(t))return t}if(t.states[e]){const i=parseFloat(t.states[e].state);return isNaN(i)?0:i}return 0}function a(t,e,i){if(e.has("config")||i)return!0;for(const i of t._configArray)if(i.entity){const n=e.get("hass");if(n){if(n.states[i.entity]!==t.hass.states[i.entity])return!0;continue}return!0}return!1}function o(t,e,i){const n=t[e],a=t.slice();return a.splice(e,1),a.splice(i,0,n),a}var r,s;function c(t){return t.substr(0,t.indexOf("."))}"function"==typeof SuppressedError&&SuppressedError,function(t){t.language="language",t.system="system",t.comma_decimal="comma_decimal",t.decimal_comma="decimal_comma",t.space_comma="space_comma",t.none="none"}(r||(r={})),function(t){t.language="language",t.system="system",t.am_pm="12",t.twenty_four="24"}(s||(s={}));var l=["closed","locked","off"],d=function(t,e,i,n){n=n||{},i=null==i?{}:i;var a=new Event(e,{bubbles:void 0===n.bubbles||n.bubbles,cancelable:Boolean(n.cancelable),composed:void 0===n.composed||n.composed});return a.detail=i,t.dispatchEvent(a),a},h={alert:"mdi:alert",automation:"mdi:playlist-play",calendar:"mdi:calendar",camera:"mdi:video",climate:"mdi:thermostat",configurator:"mdi:settings",conversation:"mdi:text-to-speech",device_tracker:"mdi:account",fan:"mdi:fan",group:"mdi:google-circles-communities",history_graph:"mdi:chart-line",homeassistant:"mdi:home-assistant",homekit:"mdi:home-automation",image_processing:"mdi:image-filter-frames",input_boolean:"mdi:drawing",input_datetime:"mdi:calendar-clock",input_number:"mdi:ray-vertex",input_select:"mdi:format-list-bulleted",input_text:"mdi:textbox",light:"mdi:lightbulb",mailbox:"mdi:mailbox",notify:"mdi:comment-alert",person:"mdi:account",plant:"mdi:flower",proximity:"mdi:apple-safari",remote:"mdi:remote",scene:"mdi:google-pages",script:"mdi:file-document",sensor:"mdi:eye",simple_alarm:"mdi:bell",sun:"mdi:white-balance-sunny",switch:"mdi:flash",timer:"mdi:timer",updater:"mdi:cloud-upload",vacuum:"mdi:robot-vacuum",water_heater:"mdi:thermometer",weblink:"mdi:open-in-new"};function u(t,e){if(t in h)return h[t];switch(t){case"alarm_control_panel":switch(e){case"armed_home":return"mdi:bell-plus";case"armed_night":return"mdi:bell-sleep";case"disarmed":return"mdi:bell-outline";case"triggered":return"mdi:bell-ring";default:return"mdi:bell"}case"binary_sensor":return e&&"off"===e?"mdi:radiobox-blank":"mdi:checkbox-marked-circle";case"cover":return"closed"===e?"mdi:window-closed":"mdi:window-open";case"lock":return e&&"unlocked"===e?"mdi:lock-open":"mdi:lock";case"media_player":return e&&"off"!==e&&"idle"!==e?"mdi:cast-connected":"mdi:cast";case"zwave":switch(e){case"dead":return"mdi:emoticon-dead";case"sleeping":return"mdi:sleep";case"initializing":return"mdi:timer-sand";default:return"mdi:z-wave"}default:return console.warn("Unable to find icon for domain "+t+" ("+e+")"),"mdi:bookmark"}}var p=function(t){d(window,"haptic",t)},g=function(t,e){return function(t,e,i){void 0===i&&(i=!0);var n,a=c(e),o="group"===a?"homeassistant":a;switch(a){case"lock":n=i?"unlock":"lock";break;case"cover":n=i?"open_cover":"close_cover";break;default:n=i?"turn_on":"turn_off"}return t.callService(o,n,{entity_id:e})}(t,e,l.includes(t.states[e].state))},m=function(t,e,i,n){if(n||(n={action:"more-info"}),!n.confirmation||n.confirmation.exemptions&&n.confirmation.exemptions.some((function(t){return t.user===e.user.id}))||(p("warning"),confirm(n.confirmation.text||"Are you sure you want to "+n.action+"?")))switch(n.action){case"more-info":(i.entity||i.camera_image)&&d(t,"hass-more-info",{entityId:i.entity?i.entity:i.camera_image});break;case"navigate":n.navigation_path&&function(t,e,i){void 0===i&&(i=!1),i?history.replaceState(null,"",e):history.pushState(null,"",e),d(window,"location-changed",{replace:i})}(0,n.navigation_path);break;case"url":n.url_path&&window.open(n.url_path);break;case"toggle":i.entity&&(g(e,i.entity),p("success"));break;case"call-service":if(!n.service)return void p("failure");var a=n.service.split(".",2);e.callService(a[0],a[1],n.service_data,n.target),p("success");break;case"fire-dom-event":d(t,"ll-custom",n)}};
+/* Bar Card 4.0.9 */
+const CARD_VERSION = "4.0.9";
+
+/******************************************************************************
+Copyright (c) Microsoft Corporation.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
+AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
+OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THIS SOFTWARE.
+***************************************************************************** */
+/* global Reflect, Promise, SuppressedError, Symbol, Iterator */
+
+
+function __decorate(decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+}
+
+typeof SuppressedError === "function" ? SuppressedError : function (error, suppressed, message) {
+    var e = new Error(message);
+    return e.name = "SuppressedError", e.error = error, e.suppressed = suppressed, e;
+};
+
 /**
  * @license
  * Copyright 2019 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
- */const f=globalThis,v=f.ShadowRoot&&(void 0===f.ShadyCSS||f.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,b=Symbol(),$=new WeakMap;let _=class{constructor(t,e,i){if(this._$cssResult$=!0,i!==b)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=t,this.t=e}get styleSheet(){let t=this.o;const e=this.t;if(v&&void 0===t){const i=void 0!==e&&1===e.length;i&&(t=$.get(e)),void 0===t&&((this.o=t=new CSSStyleSheet).replaceSync(this.cssText),i&&$.set(e,t))}return t}toString(){return this.cssText}};const y=(t,...e)=>{const i=1===t.length?t[0]:e.reduce(((e,i,n)=>e+(t=>{if(!0===t._$cssResult$)return t.cssText;if("number"==typeof t)return t;throw Error("Value passed to 'css' function must be a 'css' function result: "+t+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(i)+t[n+1]),t[0]);return new _(i,t,b)},w=v?t=>t:t=>t instanceof CSSStyleSheet?(t=>{let e="";for(const i of t.cssRules)e+=i.cssText;return(t=>new _("string"==typeof t?t:t+"",void 0,b))(e)})(t):t
+ */
+const t$2=globalThis,e$3=t$2.ShadowRoot&&(void 0===t$2.ShadyCSS||t$2.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,s$2=Symbol(),o$4=new WeakMap;let n$3 = class n{constructor(t,e,o){if(this._$cssResult$=true,o!==s$2)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=t,this.t=e;}get styleSheet(){let t=this.o;const s=this.t;if(e$3&&void 0===t){const e=void 0!==s&&1===s.length;e&&(t=o$4.get(s)),void 0===t&&((this.o=t=new CSSStyleSheet).replaceSync(this.cssText),e&&o$4.set(s,t));}return t}toString(){return this.cssText}};const r$4=t=>new n$3("string"==typeof t?t:t+"",void 0,s$2),i$4=(t,...e)=>{const o=1===t.length?t[0]:e.reduce((e,s,o)=>e+(t=>{if(true===t._$cssResult$)return t.cssText;if("number"==typeof t)return t;throw Error("Value passed to 'css' function must be a 'css' function result: "+t+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(s)+t[o+1],t[0]);return new n$3(o,t,s$2)},S$1=(s,o)=>{if(e$3)s.adoptedStyleSheets=o.map(t=>t instanceof CSSStyleSheet?t:t.styleSheet);else for(const e of o){const o=document.createElement("style"),n=t$2.litNonce;void 0!==n&&o.setAttribute("nonce",n),o.textContent=e.cssText,s.appendChild(o);}},c$2=e$3?t=>t:t=>t instanceof CSSStyleSheet?(t=>{let e="";for(const s of t.cssRules)e+=s.cssText;return r$4(e)})(t):t;
+
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
- */,{is:A,defineProperty:x,getOwnPropertyDescriptor:E,getOwnPropertyNames:S,getOwnPropertySymbols:k,getPrototypeOf:C}=Object,O=globalThis,T=O.trustedTypes,j=T?T.emptyScript:"",N=O.reactiveElementPolyfillSupport,P=(t,e)=>t,U={toAttribute(t,e){switch(e){case Boolean:t=t?j:null;break;case Object:case Array:t=null==t?t:JSON.stringify(t)}return t},fromAttribute(t,e){let i=t;switch(e){case Boolean:i=null!==t;break;case Number:i=null===t?null:Number(t);break;case Object:case Array:try{i=JSON.parse(t)}catch(t){i=null}}return i}},M=(t,e)=>!A(t,e),H={attribute:!0,type:String,converter:U,reflect:!1,useDefault:!1,hasChanged:M};Symbol.metadata??=Symbol("metadata"),O.litPropertyMetadata??=new WeakMap;let I=class extends HTMLElement{static addInitializer(t){this._$Ei(),(this.l??=[]).push(t)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(t,e=H){if(e.state&&(e.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(t)&&((e=Object.create(e)).wrapped=!0),this.elementProperties.set(t,e),!e.noAccessor){const i=Symbol(),n=this.getPropertyDescriptor(t,i,e);void 0!==n&&x(this.prototype,t,n)}}static getPropertyDescriptor(t,e,i){const{get:n,set:a}=E(this.prototype,t)??{get(){return this[e]},set(t){this[e]=t}};return{get:n,set(e){const o=n?.call(this);a?.call(this,e),this.requestUpdate(t,o,i)},configurable:!0,enumerable:!0}}static getPropertyOptions(t){return this.elementProperties.get(t)??H}static _$Ei(){if(this.hasOwnProperty(P("elementProperties")))return;const t=C(this);t.finalize(),void 0!==t.l&&(this.l=[...t.l]),this.elementProperties=new Map(t.elementProperties)}static finalize(){if(this.hasOwnProperty(P("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(P("properties"))){const t=this.properties,e=[...S(t),...k(t)];for(const i of e)this.createProperty(i,t[i])}const t=this[Symbol.metadata];if(null!==t){const e=litPropertyMetadata.get(t);if(void 0!==e)for(const[t,i]of e)this.elementProperties.set(t,i)}this._$Eh=new Map;for(const[t,e]of this.elementProperties){const i=this._$Eu(t,e);void 0!==i&&this._$Eh.set(i,t)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(t){const e=[];if(Array.isArray(t)){const i=new Set(t.flat(1/0).reverse());for(const t of i)e.unshift(w(t))}else void 0!==t&&e.push(w(t));return e}static _$Eu(t,e){const i=e.attribute;return!1===i?void 0:"string"==typeof i?i:"string"==typeof t?t.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise((t=>this.enableUpdating=t)),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach((t=>t(this)))}addController(t){(this._$EO??=new Set).add(t),void 0!==this.renderRoot&&this.isConnected&&t.hostConnected?.()}removeController(t){this._$EO?.delete(t)}_$E_(){const t=new Map,e=this.constructor.elementProperties;for(const i of e.keys())this.hasOwnProperty(i)&&(t.set(i,this[i]),delete this[i]);t.size>0&&(this._$Ep=t)}createRenderRoot(){const t=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return((t,e)=>{if(v)t.adoptedStyleSheets=e.map((t=>t instanceof CSSStyleSheet?t:t.styleSheet));else for(const i of e){const e=document.createElement("style"),n=f.litNonce;void 0!==n&&e.setAttribute("nonce",n),e.textContent=i.cssText,t.appendChild(e)}})(t,this.constructor.elementStyles),t}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach((t=>t.hostConnected?.()))}enableUpdating(t){}disconnectedCallback(){this._$EO?.forEach((t=>t.hostDisconnected?.()))}attributeChangedCallback(t,e,i){this._$AK(t,i)}_$ET(t,e){const i=this.constructor.elementProperties.get(t),n=this.constructor._$Eu(t,i);if(void 0!==n&&!0===i.reflect){const a=(void 0!==i.converter?.toAttribute?i.converter:U).toAttribute(e,i.type);this._$Em=t,null==a?this.removeAttribute(n):this.setAttribute(n,a),this._$Em=null}}_$AK(t,e){const i=this.constructor,n=i._$Eh.get(t);if(void 0!==n&&this._$Em!==n){const t=i.getPropertyOptions(n),a="function"==typeof t.converter?{fromAttribute:t.converter}:void 0!==t.converter?.fromAttribute?t.converter:U;this._$Em=n,this[n]=a.fromAttribute(e,t.type)??this._$Ej?.get(n)??null,this._$Em=null}}requestUpdate(t,e,i){if(void 0!==t){const n=this.constructor,a=this[t];if(i??=n.getPropertyOptions(t),!((i.hasChanged??M)(a,e)||i.useDefault&&i.reflect&&a===this._$Ej?.get(t)&&!this.hasAttribute(n._$Eu(t,i))))return;this.C(t,e,i)}!1===this.isUpdatePending&&(this._$ES=this._$EP())}C(t,e,{useDefault:i,reflect:n,wrapped:a},o){i&&!(this._$Ej??=new Map).has(t)&&(this._$Ej.set(t,o??e??this[t]),!0!==a||void 0!==o)||(this._$AL.has(t)||(this.hasUpdated||i||(e=void 0),this._$AL.set(t,e)),!0===n&&this._$Em!==t&&(this._$Eq??=new Set).add(t))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(t){Promise.reject(t)}const t=this.scheduleUpdate();return null!=t&&await t,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(const[t,e]of this._$Ep)this[t]=e;this._$Ep=void 0}const t=this.constructor.elementProperties;if(t.size>0)for(const[e,i]of t){const{wrapped:t}=i,n=this[e];!0!==t||this._$AL.has(e)||void 0===n||this.C(e,void 0,i,n)}}let t=!1;const e=this._$AL;try{t=this.shouldUpdate(e),t?(this.willUpdate(e),this._$EO?.forEach((t=>t.hostUpdate?.())),this.update(e)):this._$EM()}catch(e){throw t=!1,this._$EM(),e}t&&this._$AE(e)}willUpdate(t){}_$AE(t){this._$EO?.forEach((t=>t.hostUpdated?.())),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(t)),this.updated(t)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(t){return!0}update(t){this._$Eq&&=this._$Eq.forEach((t=>this._$ET(t,this[t]))),this._$EM()}updated(t){}firstUpdated(t){}};I.elementStyles=[],I.shadowRootOptions={mode:"open"},I[P("elementProperties")]=new Map,I[P("finalized")]=new Map,N?.({ReactiveElement:I}),(O.reactiveElementVersions??=[]).push("2.1.0");
+ */const{is:i$3,defineProperty:e$2,getOwnPropertyDescriptor:h$1,getOwnPropertyNames:r$3,getOwnPropertySymbols:o$3,getPrototypeOf:n$2}=Object,a$1=globalThis,c$1=a$1.trustedTypes,l$1=c$1?c$1.emptyScript:"",p$1=a$1.reactiveElementPolyfillSupport,d$1=(t,s)=>t,u$1={toAttribute(t,s){switch(s){case Boolean:t=t?l$1:null;break;case Object:case Array:t=null==t?t:JSON.stringify(t);}return t},fromAttribute(t,s){let i=t;switch(s){case Boolean:i=null!==t;break;case Number:i=null===t?null:Number(t);break;case Object:case Array:try{i=JSON.parse(t);}catch(t){i=null;}}return i}},f$1=(t,s)=>!i$3(t,s),b$1={attribute:true,type:String,converter:u$1,reflect:false,useDefault:false,hasChanged:f$1};Symbol.metadata??=Symbol("metadata"),a$1.litPropertyMetadata??=new WeakMap;let y$1 = class y extends HTMLElement{static addInitializer(t){this._$Ei(),(this.l??=[]).push(t);}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(t,s=b$1){if(s.state&&(s.attribute=false),this._$Ei(),this.prototype.hasOwnProperty(t)&&((s=Object.create(s)).wrapped=true),this.elementProperties.set(t,s),!s.noAccessor){const i=Symbol(),h=this.getPropertyDescriptor(t,i,s);void 0!==h&&e$2(this.prototype,t,h);}}static getPropertyDescriptor(t,s,i){const{get:e,set:r}=h$1(this.prototype,t)??{get(){return this[s]},set(t){this[s]=t;}};return {get:e,set(s){const h=e?.call(this);r?.call(this,s),this.requestUpdate(t,h,i);},configurable:true,enumerable:true}}static getPropertyOptions(t){return this.elementProperties.get(t)??b$1}static _$Ei(){if(this.hasOwnProperty(d$1("elementProperties")))return;const t=n$2(this);t.finalize(),void 0!==t.l&&(this.l=[...t.l]),this.elementProperties=new Map(t.elementProperties);}static finalize(){if(this.hasOwnProperty(d$1("finalized")))return;if(this.finalized=true,this._$Ei(),this.hasOwnProperty(d$1("properties"))){const t=this.properties,s=[...r$3(t),...o$3(t)];for(const i of s)this.createProperty(i,t[i]);}const t=this[Symbol.metadata];if(null!==t){const s=litPropertyMetadata.get(t);if(void 0!==s)for(const[t,i]of s)this.elementProperties.set(t,i);}this._$Eh=new Map;for(const[t,s]of this.elementProperties){const i=this._$Eu(t,s);void 0!==i&&this._$Eh.set(i,t);}this.elementStyles=this.finalizeStyles(this.styles);}static finalizeStyles(s){const i=[];if(Array.isArray(s)){const e=new Set(s.flat(1/0).reverse());for(const s of e)i.unshift(c$2(s));}else void 0!==s&&i.push(c$2(s));return i}static _$Eu(t,s){const i=s.attribute;return  false===i?void 0:"string"==typeof i?i:"string"==typeof t?t.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=false,this.hasUpdated=false,this._$Em=null,this._$Ev();}_$Ev(){this._$ES=new Promise(t=>this.enableUpdating=t),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(t=>t(this));}addController(t){(this._$EO??=new Set).add(t),void 0!==this.renderRoot&&this.isConnected&&t.hostConnected?.();}removeController(t){this._$EO?.delete(t);}_$E_(){const t=new Map,s=this.constructor.elementProperties;for(const i of s.keys())this.hasOwnProperty(i)&&(t.set(i,this[i]),delete this[i]);t.size>0&&(this._$Ep=t);}createRenderRoot(){const t=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return S$1(t,this.constructor.elementStyles),t}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(true),this._$EO?.forEach(t=>t.hostConnected?.());}enableUpdating(t){}disconnectedCallback(){this._$EO?.forEach(t=>t.hostDisconnected?.());}attributeChangedCallback(t,s,i){this._$AK(t,i);}_$ET(t,s){const i=this.constructor.elementProperties.get(t),e=this.constructor._$Eu(t,i);if(void 0!==e&&true===i.reflect){const h=(void 0!==i.converter?.toAttribute?i.converter:u$1).toAttribute(s,i.type);this._$Em=t,null==h?this.removeAttribute(e):this.setAttribute(e,h),this._$Em=null;}}_$AK(t,s){const i=this.constructor,e=i._$Eh.get(t);if(void 0!==e&&this._$Em!==e){const t=i.getPropertyOptions(e),h="function"==typeof t.converter?{fromAttribute:t.converter}:void 0!==t.converter?.fromAttribute?t.converter:u$1;this._$Em=e;const r=h.fromAttribute(s,t.type);this[e]=r??this._$Ej?.get(e)??r,this._$Em=null;}}requestUpdate(t,s,i,e=false,h){if(void 0!==t){const r=this.constructor;if(false===e&&(h=this[t]),i??=r.getPropertyOptions(t),!((i.hasChanged??f$1)(h,s)||i.useDefault&&i.reflect&&h===this._$Ej?.get(t)&&!this.hasAttribute(r._$Eu(t,i))))return;this.C(t,s,i);} false===this.isUpdatePending&&(this._$ES=this._$EP());}C(t,s,{useDefault:i,reflect:e,wrapped:h},r){i&&!(this._$Ej??=new Map).has(t)&&(this._$Ej.set(t,r??s??this[t]),true!==h||void 0!==r)||(this._$AL.has(t)||(this.hasUpdated||i||(s=void 0),this._$AL.set(t,s)),true===e&&this._$Em!==t&&(this._$Eq??=new Set).add(t));}async _$EP(){this.isUpdatePending=true;try{await this._$ES;}catch(t){Promise.reject(t);}const t=this.scheduleUpdate();return null!=t&&await t,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(const[t,s]of this._$Ep)this[t]=s;this._$Ep=void 0;}const t=this.constructor.elementProperties;if(t.size>0)for(const[s,i]of t){const{wrapped:t}=i,e=this[s];true!==t||this._$AL.has(s)||void 0===e||this.C(s,void 0,i,e);}}let t=false;const s=this._$AL;try{t=this.shouldUpdate(s),t?(this.willUpdate(s),this._$EO?.forEach(t=>t.hostUpdate?.()),this.update(s)):this._$EM();}catch(s){throw t=false,this._$EM(),s}t&&this._$AE(s);}willUpdate(t){}_$AE(t){this._$EO?.forEach(t=>t.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=true,this.firstUpdated(t)),this.updated(t);}_$EM(){this._$AL=new Map,this.isUpdatePending=false;}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(t){return  true}update(t){this._$Eq&&=this._$Eq.forEach(t=>this._$ET(t,this[t])),this._$EM();}updated(t){}firstUpdated(t){}};y$1.elementStyles=[],y$1.shadowRootOptions={mode:"open"},y$1[d$1("elementProperties")]=new Map,y$1[d$1("finalized")]=new Map,p$1?.({ReactiveElement:y$1}),(a$1.reactiveElementVersions??=[]).push("2.1.2");
+
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
  */
-const z=globalThis,D=z.trustedTypes,R=D?D.createPolicy("lit-html",{createHTML:t=>t}):void 0,L="$lit$",V=`lit$${Math.random().toFixed(9).slice(2)}$`,B="?"+V,F=`<${B}>`,W=document,q=()=>W.createComment(""),J=t=>null===t||"object"!=typeof t&&"function"!=typeof t,K=Array.isArray,X="[ \t\n\f\r]",Y=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,Z=/-->/g,G=/>/g,Q=RegExp(`>|${X}(?:([^\\s"'>=/]+)(${X}*=${X}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`,"g"),tt=/'/g,et=/"/g,it=/^(?:script|style|textarea|title)$/i,nt=(t=>(e,...i)=>({_$litType$:t,strings:e,values:i}))(1),at=Symbol.for("lit-noChange"),ot=Symbol.for("lit-nothing"),rt=new WeakMap,st=W.createTreeWalker(W,129);function ct(t,e){if(!K(t)||!t.hasOwnProperty("raw"))throw Error("invalid template strings array");return void 0!==R?R.createHTML(e):e}const lt=(t,e)=>{const i=t.length-1,n=[];let a,o=2===e?"<svg>":3===e?"<math>":"",r=Y;for(let e=0;e<i;e++){const i=t[e];let s,c,l=-1,d=0;for(;d<i.length&&(r.lastIndex=d,c=r.exec(i),null!==c);)d=r.lastIndex,r===Y?"!--"===c[1]?r=Z:void 0!==c[1]?r=G:void 0!==c[2]?(it.test(c[2])&&(a=RegExp("</"+c[2],"g")),r=Q):void 0!==c[3]&&(r=Q):r===Q?">"===c[0]?(r=a??Y,l=-1):void 0===c[1]?l=-2:(l=r.lastIndex-c[2].length,s=c[1],r=void 0===c[3]?Q:'"'===c[3]?et:tt):r===et||r===tt?r=Q:r===Z||r===G?r=Y:(r=Q,a=void 0);const h=r===Q&&t[e+1].startsWith("/>")?" ":"";o+=r===Y?i+F:l>=0?(n.push(s),i.slice(0,l)+L+i.slice(l)+V+h):i+V+(-2===l?e:h)}return[ct(t,o+(t[i]||"<?>")+(2===e?"</svg>":3===e?"</math>":"")),n]};class dt{constructor({strings:t,_$litType$:e},i){let n;this.parts=[];let a=0,o=0;const r=t.length-1,s=this.parts,[c,l]=lt(t,e);if(this.el=dt.createElement(c,i),st.currentNode=this.el.content,2===e||3===e){const t=this.el.content.firstChild;t.replaceWith(...t.childNodes)}for(;null!==(n=st.nextNode())&&s.length<r;){if(1===n.nodeType){if(n.hasAttributes())for(const t of n.getAttributeNames())if(t.endsWith(L)){const e=l[o++],i=n.getAttribute(t).split(V),r=/([.?@])?(.*)/.exec(e);s.push({type:1,index:a,name:r[2],strings:i,ctor:"."===r[1]?mt:"?"===r[1]?ft:"@"===r[1]?vt:gt}),n.removeAttribute(t)}else t.startsWith(V)&&(s.push({type:6,index:a}),n.removeAttribute(t));if(it.test(n.tagName)){const t=n.textContent.split(V),e=t.length-1;if(e>0){n.textContent=D?D.emptyScript:"";for(let i=0;i<e;i++)n.append(t[i],q()),st.nextNode(),s.push({type:2,index:++a});n.append(t[e],q())}}}else if(8===n.nodeType)if(n.data===B)s.push({type:2,index:a});else{let t=-1;for(;-1!==(t=n.data.indexOf(V,t+1));)s.push({type:7,index:a}),t+=V.length-1}a++}}static createElement(t,e){const i=W.createElement("template");return i.innerHTML=t,i}}function ht(t,e,i=t,n){if(e===at)return e;let a=void 0!==n?i._$Co?.[n]:i._$Cl;const o=J(e)?void 0:e._$litDirective$;return a?.constructor!==o&&(a?._$AO?.(!1),void 0===o?a=void 0:(a=new o(t),a._$AT(t,i,n)),void 0!==n?(i._$Co??=[])[n]=a:i._$Cl=a),void 0!==a&&(e=ht(t,a._$AS(t,e.values),a,n)),e}class ut{constructor(t,e){this._$AV=[],this._$AN=void 0,this._$AD=t,this._$AM=e}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(t){const{el:{content:e},parts:i}=this._$AD,n=(t?.creationScope??W).importNode(e,!0);st.currentNode=n;let a=st.nextNode(),o=0,r=0,s=i[0];for(;void 0!==s;){if(o===s.index){let e;2===s.type?e=new pt(a,a.nextSibling,this,t):1===s.type?e=new s.ctor(a,s.name,s.strings,this,t):6===s.type&&(e=new bt(a,this,t)),this._$AV.push(e),s=i[++r]}o!==s?.index&&(a=st.nextNode(),o++)}return st.currentNode=W,n}p(t){let e=0;for(const i of this._$AV)void 0!==i&&(void 0!==i.strings?(i._$AI(t,i,e),e+=i.strings.length-2):i._$AI(t[e])),e++}}class pt{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(t,e,i,n){this.type=2,this._$AH=ot,this._$AN=void 0,this._$AA=t,this._$AB=e,this._$AM=i,this.options=n,this._$Cv=n?.isConnected??!0}get parentNode(){let t=this._$AA.parentNode;const e=this._$AM;return void 0!==e&&11===t?.nodeType&&(t=e.parentNode),t}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(t,e=this){t=ht(this,t,e),J(t)?t===ot||null==t||""===t?(this._$AH!==ot&&this._$AR(),this._$AH=ot):t!==this._$AH&&t!==at&&this._(t):void 0!==t._$litType$?this.$(t):void 0!==t.nodeType?this.T(t):(t=>K(t)||"function"==typeof t?.[Symbol.iterator])(t)?this.k(t):this._(t)}O(t){return this._$AA.parentNode.insertBefore(t,this._$AB)}T(t){this._$AH!==t&&(this._$AR(),this._$AH=this.O(t))}_(t){this._$AH!==ot&&J(this._$AH)?this._$AA.nextSibling.data=t:this.T(W.createTextNode(t)),this._$AH=t}$(t){const{values:e,_$litType$:i}=t,n="number"==typeof i?this._$AC(t):(void 0===i.el&&(i.el=dt.createElement(ct(i.h,i.h[0]),this.options)),i);if(this._$AH?._$AD===n)this._$AH.p(e);else{const t=new ut(n,this),i=t.u(this.options);t.p(e),this.T(i),this._$AH=t}}_$AC(t){let e=rt.get(t.strings);return void 0===e&&rt.set(t.strings,e=new dt(t)),e}k(t){K(this._$AH)||(this._$AH=[],this._$AR());const e=this._$AH;let i,n=0;for(const a of t)n===e.length?e.push(i=new pt(this.O(q()),this.O(q()),this,this.options)):i=e[n],i._$AI(a),n++;n<e.length&&(this._$AR(i&&i._$AB.nextSibling,n),e.length=n)}_$AR(t=this._$AA.nextSibling,e){for(this._$AP?.(!1,!0,e);t&&t!==this._$AB;){const e=t.nextSibling;t.remove(),t=e}}setConnected(t){void 0===this._$AM&&(this._$Cv=t,this._$AP?.(t))}}class gt{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(t,e,i,n,a){this.type=1,this._$AH=ot,this._$AN=void 0,this.element=t,this.name=e,this._$AM=n,this.options=a,i.length>2||""!==i[0]||""!==i[1]?(this._$AH=Array(i.length-1).fill(new String),this.strings=i):this._$AH=ot}_$AI(t,e=this,i,n){const a=this.strings;let o=!1;if(void 0===a)t=ht(this,t,e,0),o=!J(t)||t!==this._$AH&&t!==at,o&&(this._$AH=t);else{const n=t;let r,s;for(t=a[0],r=0;r<a.length-1;r++)s=ht(this,n[i+r],e,r),s===at&&(s=this._$AH[r]),o||=!J(s)||s!==this._$AH[r],s===ot?t=ot:t!==ot&&(t+=(s??"")+a[r+1]),this._$AH[r]=s}o&&!n&&this.j(t)}j(t){t===ot?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,t??"")}}class mt extends gt{constructor(){super(...arguments),this.type=3}j(t){this.element[this.name]=t===ot?void 0:t}}class ft extends gt{constructor(){super(...arguments),this.type=4}j(t){this.element.toggleAttribute(this.name,!!t&&t!==ot)}}class vt extends gt{constructor(t,e,i,n,a){super(t,e,i,n,a),this.type=5}_$AI(t,e=this){if((t=ht(this,t,e,0)??ot)===at)return;const i=this._$AH,n=t===ot&&i!==ot||t.capture!==i.capture||t.once!==i.once||t.passive!==i.passive,a=t!==ot&&(i===ot||n);n&&this.element.removeEventListener(this.name,this,i),a&&this.element.addEventListener(this.name,this,t),this._$AH=t}handleEvent(t){"function"==typeof this._$AH?this._$AH.call(this.options?.host??this.element,t):this._$AH.handleEvent(t)}}class bt{constructor(t,e,i){this.element=t,this.type=6,this._$AN=void 0,this._$AM=e,this.options=i}get _$AU(){return this._$AM._$AU}_$AI(t){ht(this,t)}}const $t=z.litHtmlPolyfillSupport;$t?.(dt,pt),(z.litHtmlVersions??=[]).push("3.3.0");const _t=globalThis;
+const t$1=globalThis,i$2=t=>t,s$1=t$1.trustedTypes,e$1=s$1?s$1.createPolicy("lit-html",{createHTML:t=>t}):void 0,h="$lit$",o$2=`lit$${Math.random().toFixed(9).slice(2)}$`,n$1="?"+o$2,r$2=`<${n$1}>`,l=document,c=()=>l.createComment(""),a=t=>null===t||"object"!=typeof t&&"function"!=typeof t,u=Array.isArray,d=t=>u(t)||"function"==typeof t?.[Symbol.iterator],f="[ \t\n\f\r]",v=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,_=/-->/g,m=/>/g,p=RegExp(`>|${f}(?:([^\\s"'>=/]+)(${f}*=${f}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`,"g"),g=/'/g,$=/"/g,y=/^(?:script|style|textarea|title)$/i,x=t=>(i,...s)=>({_$litType$:t,strings:i,values:s}),b=x(1),E=Symbol.for("lit-noChange"),A=Symbol.for("lit-nothing"),C=new WeakMap,P=l.createTreeWalker(l,129);function V(t,i){if(!u(t)||!t.hasOwnProperty("raw"))throw Error("invalid template strings array");return void 0!==e$1?e$1.createHTML(i):i}const N=(t,i)=>{const s=t.length-1,e=[];let n,l=2===i?"<svg>":3===i?"<math>":"",c=v;for(let i=0;i<s;i++){const s=t[i];let a,u,d=-1,f=0;for(;f<s.length&&(c.lastIndex=f,u=c.exec(s),null!==u);)f=c.lastIndex,c===v?"!--"===u[1]?c=_:void 0!==u[1]?c=m:void 0!==u[2]?(y.test(u[2])&&(n=RegExp("</"+u[2],"g")),c=p):void 0!==u[3]&&(c=p):c===p?">"===u[0]?(c=n??v,d=-1):void 0===u[1]?d=-2:(d=c.lastIndex-u[2].length,a=u[1],c=void 0===u[3]?p:'"'===u[3]?$:g):c===$||c===g?c=p:c===_||c===m?c=v:(c=p,n=void 0);const x=c===p&&t[i+1].startsWith("/>")?" ":"";l+=c===v?s+r$2:d>=0?(e.push(a),s.slice(0,d)+h+s.slice(d)+o$2+x):s+o$2+(-2===d?i:x);}return [V(t,l+(t[s]||"<?>")+(2===i?"</svg>":3===i?"</math>":"")),e]};class S{constructor({strings:t,_$litType$:i},e){let r;this.parts=[];let l=0,a=0;const u=t.length-1,d=this.parts,[f,v]=N(t,i);if(this.el=S.createElement(f,e),P.currentNode=this.el.content,2===i||3===i){const t=this.el.content.firstChild;t.replaceWith(...t.childNodes);}for(;null!==(r=P.nextNode())&&d.length<u;){if(1===r.nodeType){if(r.hasAttributes())for(const t of r.getAttributeNames())if(t.endsWith(h)){const i=v[a++],s=r.getAttribute(t).split(o$2),e=/([.?@])?(.*)/.exec(i);d.push({type:1,index:l,name:e[2],strings:s,ctor:"."===e[1]?I:"?"===e[1]?L:"@"===e[1]?z:H}),r.removeAttribute(t);}else t.startsWith(o$2)&&(d.push({type:6,index:l}),r.removeAttribute(t));if(y.test(r.tagName)){const t=r.textContent.split(o$2),i=t.length-1;if(i>0){r.textContent=s$1?s$1.emptyScript:"";for(let s=0;s<i;s++)r.append(t[s],c()),P.nextNode(),d.push({type:2,index:++l});r.append(t[i],c());}}}else if(8===r.nodeType)if(r.data===n$1)d.push({type:2,index:l});else {let t=-1;for(;-1!==(t=r.data.indexOf(o$2,t+1));)d.push({type:7,index:l}),t+=o$2.length-1;}l++;}}static createElement(t,i){const s=l.createElement("template");return s.innerHTML=t,s}}function M(t,i,s=t,e){if(i===E)return i;let h=void 0!==e?s._$Co?.[e]:s._$Cl;const o=a(i)?void 0:i._$litDirective$;return h?.constructor!==o&&(h?._$AO?.(false),void 0===o?h=void 0:(h=new o(t),h._$AT(t,s,e)),void 0!==e?(s._$Co??=[])[e]=h:s._$Cl=h),void 0!==h&&(i=M(t,h._$AS(t,i.values),h,e)),i}class R{constructor(t,i){this._$AV=[],this._$AN=void 0,this._$AD=t,this._$AM=i;}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(t){const{el:{content:i},parts:s}=this._$AD,e=(t?.creationScope??l).importNode(i,true);P.currentNode=e;let h=P.nextNode(),o=0,n=0,r=s[0];for(;void 0!==r;){if(o===r.index){let i;2===r.type?i=new k(h,h.nextSibling,this,t):1===r.type?i=new r.ctor(h,r.name,r.strings,this,t):6===r.type&&(i=new Z(h,this,t)),this._$AV.push(i),r=s[++n];}o!==r?.index&&(h=P.nextNode(),o++);}return P.currentNode=l,e}p(t){let i=0;for(const s of this._$AV) void 0!==s&&(void 0!==s.strings?(s._$AI(t,s,i),i+=s.strings.length-2):s._$AI(t[i])),i++;}}class k{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(t,i,s,e){this.type=2,this._$AH=A,this._$AN=void 0,this._$AA=t,this._$AB=i,this._$AM=s,this.options=e,this._$Cv=e?.isConnected??true;}get parentNode(){let t=this._$AA.parentNode;const i=this._$AM;return void 0!==i&&11===t?.nodeType&&(t=i.parentNode),t}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(t,i=this){t=M(this,t,i),a(t)?t===A||null==t||""===t?(this._$AH!==A&&this._$AR(),this._$AH=A):t!==this._$AH&&t!==E&&this._(t):void 0!==t._$litType$?this.$(t):void 0!==t.nodeType?this.T(t):d(t)?this.k(t):this._(t);}O(t){return this._$AA.parentNode.insertBefore(t,this._$AB)}T(t){this._$AH!==t&&(this._$AR(),this._$AH=this.O(t));}_(t){this._$AH!==A&&a(this._$AH)?this._$AA.nextSibling.data=t:this.T(l.createTextNode(t)),this._$AH=t;}$(t){const{values:i,_$litType$:s}=t,e="number"==typeof s?this._$AC(t):(void 0===s.el&&(s.el=S.createElement(V(s.h,s.h[0]),this.options)),s);if(this._$AH?._$AD===e)this._$AH.p(i);else {const t=new R(e,this),s=t.u(this.options);t.p(i),this.T(s),this._$AH=t;}}_$AC(t){let i=C.get(t.strings);return void 0===i&&C.set(t.strings,i=new S(t)),i}k(t){u(this._$AH)||(this._$AH=[],this._$AR());const i=this._$AH;let s,e=0;for(const h of t)e===i.length?i.push(s=new k(this.O(c()),this.O(c()),this,this.options)):s=i[e],s._$AI(h),e++;e<i.length&&(this._$AR(s&&s._$AB.nextSibling,e),i.length=e);}_$AR(t=this._$AA.nextSibling,s){for(this._$AP?.(false,true,s);t!==this._$AB;){const s=i$2(t).nextSibling;i$2(t).remove(),t=s;}}setConnected(t){ void 0===this._$AM&&(this._$Cv=t,this._$AP?.(t));}}class H{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(t,i,s,e,h){this.type=1,this._$AH=A,this._$AN=void 0,this.element=t,this.name=i,this._$AM=e,this.options=h,s.length>2||""!==s[0]||""!==s[1]?(this._$AH=Array(s.length-1).fill(new String),this.strings=s):this._$AH=A;}_$AI(t,i=this,s,e){const h=this.strings;let o=false;if(void 0===h)t=M(this,t,i,0),o=!a(t)||t!==this._$AH&&t!==E,o&&(this._$AH=t);else {const e=t;let n,r;for(t=h[0],n=0;n<h.length-1;n++)r=M(this,e[s+n],i,n),r===E&&(r=this._$AH[n]),o||=!a(r)||r!==this._$AH[n],r===A?t=A:t!==A&&(t+=(r??"")+h[n+1]),this._$AH[n]=r;}o&&!e&&this.j(t);}j(t){t===A?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,t??"");}}class I extends H{constructor(){super(...arguments),this.type=3;}j(t){this.element[this.name]=t===A?void 0:t;}}class L extends H{constructor(){super(...arguments),this.type=4;}j(t){this.element.toggleAttribute(this.name,!!t&&t!==A);}}class z extends H{constructor(t,i,s,e,h){super(t,i,s,e,h),this.type=5;}_$AI(t,i=this){if((t=M(this,t,i,0)??A)===E)return;const s=this._$AH,e=t===A&&s!==A||t.capture!==s.capture||t.once!==s.once||t.passive!==s.passive,h=t!==A&&(s===A||e);e&&this.element.removeEventListener(this.name,this,s),h&&this.element.addEventListener(this.name,this,t),this._$AH=t;}handleEvent(t){"function"==typeof this._$AH?this._$AH.call(this.options?.host??this.element,t):this._$AH.handleEvent(t);}}class Z{constructor(t,i,s){this.element=t,this.type=6,this._$AN=void 0,this._$AM=i,this.options=s;}get _$AU(){return this._$AM._$AU}_$AI(t){M(this,t);}}const B=t$1.litHtmlPolyfillSupport;B?.(S,k),(t$1.litHtmlVersions??=[]).push("3.3.3");const D=(t,i,s)=>{const e=s?.renderBefore??i;let h=e._$litPart$;if(void 0===h){const t=s?.renderBefore??null;e._$litPart$=h=new k(i.insertBefore(c(),t),t,void 0,s??{});}return h._$AI(t),h};
+
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
- */let yt=class extends I{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){const t=super.createRenderRoot();return this.renderOptions.renderBefore??=t.firstChild,t}update(t){const e=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(t),this._$Do=((t,e,i)=>{const n=i?.renderBefore??e;let a=n._$litPart$;if(void 0===a){const t=i?.renderBefore??null;n._$litPart$=a=new pt(e.insertBefore(q(),t),t,void 0,i??{})}return a._$AI(t),a})(e,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return at}};yt._$litElement$=!0,yt.finalized=!0,_t.litElementHydrateSupport?.({LitElement:yt});const wt=_t.litElementPolyfillSupport;wt?.({LitElement:yt}),(_t.litElementVersions??=[]).push("4.2.0");
+ */const s=globalThis;let i$1 = class i extends y$1{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0;}createRenderRoot(){const t=super.createRenderRoot();return this.renderOptions.renderBefore??=t.firstChild,t}update(t){const r=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(t),this._$Do=D(r,this.renderRoot,this.renderOptions);}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(true);}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(false);}render(){return E}};i$1._$litElement$=true,i$1["finalized"]=true,s.litElementHydrateSupport?.({LitElement:i$1});const o$1=s.litElementPolyfillSupport;o$1?.({LitElement:i$1});(s.litElementVersions??=[]).push("4.2.2");
+
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
+ */const o={attribute:true,type:String,converter:u$1,reflect:false,hasChanged:f$1},r$1=(t=o,e,r)=>{const{kind:n,metadata:i}=r;let s=globalThis.litPropertyMetadata.get(i);if(void 0===s&&globalThis.litPropertyMetadata.set(i,s=new Map),"setter"===n&&((t=Object.create(t)).wrapped=true),s.set(r.name,t),"accessor"===n){const{name:o}=r;return {set(r){const n=e.get.call(this);e.set.call(this,r),this.requestUpdate(o,n,t,true,r);},init(e){return void 0!==e&&this.C(o,void 0,t,e),e}}}if("setter"===n){const{name:o}=r;return function(r){const n=this[o];e.call(this,r),this.requestUpdate(o,n,t,true,r);}}throw Error("Unsupported decorator location: "+n)};function n(t){return (e,o)=>"object"==typeof o?r$1(t,e,o):((t,e,o)=>{const r=e.hasOwnProperty(o);return e.constructor.createProperty(o,t),r?Object.getOwnPropertyDescriptor(e,o):void 0})(t,e,o)}
+
+/**
+ * @license
+ * Copyright 2017 Google LLC
+ * SPDX-License-Identifier: BSD-3-Clause
+ */function r(r){return n({...r,state:true,attribute:false})}
+
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+/**
+ * Deep merge into a new object. Objects merge key by key; arrays concatenate (an entity's
+ * severity list is added after the card's, and the last matching section wins). The inputs
+ * are not modified: HA passes a frozen config.
  */
-const At=t=>(e,i)=>{void 0!==i?i.addInitializer((()=>{customElements.define(t,e)})):customElements.define(t,e)};(()=>{let n,r,s=[At("bar-card-editor")],c=[],l=yt;(class extends l{static{r=this}static{const i="function"==typeof Symbol&&Symbol.metadata?Object.create(l[Symbol.metadata]??null):void 0;t(null,n={value:r},s,{kind:"class",name:r.name,metadata:i},null,c),r=n.value,i&&Object.defineProperty(r,Symbol.metadata,{enumerable:!0,configurable:!0,writable:!0,value:i}),e(r,c)}hass;_config={entity_config:!1,animation:void 0,attribute:void 0,color:"",columns:0,complementary:!1,decimal:void 0,direction:"",entities:void 0,entity_row:!1,entity:"",height:"",icon:void 0,limit_value:!1,max:"",min:"",name:"",positions:void 0,severity:void 0,stack:"",target:void 0,title:"",type:"",unit_of_measurement:"",width:""};_toggle;_configArray=[];_entityOptionsArray=[];_options;shouldUpdate(t){return a(this,t,!0)}setConfig(t){this._config={...t},t.entity||t.entities||(this._config.entity="none"),this._config.entity&&(this._configArray.push({entity:t.entity}),this._config.entities=[{entity:t.entity}]),this._configArray=function(t){const e=[];if(t.entities){for(const n of t.entities)if("string"==typeof n){const t=i({},{entity:n});e.push(t)}else if("object"==typeof n){const t=i({},n);e.push(t)}}else e.push(t);return e}(this._config),this._config.animation&&0===Object.entries(this._config.animation).length&&(delete this._config.animation,d(this,"config-changed",{config:this._config})),this._config.positions&&0===Object.entries(this._config.positions).length&&(delete this._config.positions,d(this,"config-changed",{config:this._config}));for(const t of this._configArray)t.animation&&0===Object.entries(t.animation).length&&delete t.animation,t.positions&&0===Object.entries(t.positions).length&&delete t.positions;this._config.entities=this._configArray,d(this,"config-changed",{config:this._config});const e={icon:"format-list-numbered",name:"Bar",secondary:"Bar settings.",show:!1},n={icon:"numeric",name:"Value",secondary:"Value settings.",show:!1},a={icon:"card-bulleted",name:"Card",secondary:"Card settings.",show:!1},o={icon:"arrow-expand-horizontal",name:"Positions",secondary:"Set positions of card elements.",show:!1},r={icon:"exclamation-thick",name:"Severity",secondary:"Define bar colors based on value.",show:!1},s={icon:"animation",name:"Animation",secondary:"Define animation settings.",show:!1},c={show:!1,options:{positions:{...o},bar:{...e},value:{...n},severity:{...r},actions:{icon:"gesture-tap",name:"Actions",secondary:"Coming soon... Use code editor for Actions.",show:!1},animation:{...s}}};for(const{}of this._configArray)this._entityOptionsArray.push({...c});this._options||(this._options={entities:{icon:"tune",name:"Entities",secondary:"Manage card entities.",show:!0,options:{entities:this._entityOptionsArray}},appearance:{icon:"palette",name:"Appearance",secondary:"Customize the global name, icon, etc.",show:!1,options:{positions:o,bar:e,value:n,card:a,severity:r,animation:s}}})}render(){return nt`
-      ${this._createEntitiesElement()} ${this._createAppearanceElement()}
-    `}_createActionsElement(t){const e=this._options?.entities.options.entities[t].options.actions;return nt`
-      <div class="sub-category" style="opacity: 0.5;">
-        <div>
-          <div class="row">
-            <ha-icon .icon=${`mdi:${e.icon}`}></ha-icon>
-            <div class="title">${e.name}</div>
-          </div>
-          <div class="secondary">${e.secondary}</div>
+function mergeDeep(...objects) {
+    return objects.reduce((prev, obj) => {
+        Object.keys(obj).forEach((key) => {
+            const pVal = prev[key];
+            const oVal = obj[key];
+            if (Array.isArray(pVal) && Array.isArray(oVal)) {
+                prev[key] = [...pVal, ...oVal];
+            }
+            else if (isObject(pVal) && isObject(oVal)) {
+                prev[key] = mergeDeep(pVal, oVal);
+            }
+            else if (isObject(oVal)) {
+                prev[key] = mergeDeep(oVal);
+            }
+            else {
+                prev[key] = oVal;
+            }
+        });
+        return prev;
+    }, {});
+}
+/** One config per bar: the card config merged with each entry of `entities`. */
+function createConfigArray(config) {
+    if (!Array.isArray(config.entities))
+        return [config];
+    const base = { ...config };
+    delete base.entities;
+    return config.entities.map((entry) => {
+        const own = typeof entry === 'string' ? { entity: entry } : entry;
+        return mergeDeep(base, own);
+    });
+}
+/**
+ * A number from a state or attribute value, or NaN. Only numbers and numeric strings count:
+ * Number('') is 0 and Number(true) is 1, which would show an empty or boolean value as a reading.
+ */
+function toNumber(value) {
+    if (typeof value === 'number')
+        return value;
+    if (typeof value === 'string' && value.trim() !== '')
+        return Number(value);
+    return NaN;
+}
+/** A min, max or target: a number, a numeric string, or the id of an entity whose state is numeric. */
+function resolveNumber(hass, value) {
+    const direct = toNumber(value);
+    if (!Number.isNaN(direct))
+        return direct;
+    if (typeof value === 'string' && hass?.states[value]) {
+        return toNumber(hass.states[value].state);
+    }
+    return NaN;
+}
+/** Entity ids a bar reads: its entity plus any min, max or target given as an entity. */
+function referencedEntities(config) {
+    const ids = [];
+    if (typeof config.entity === 'string' && config.entity)
+        ids.push(config.entity);
+    for (const value of [config.min, config.max, config.target]) {
+        if (typeof value === 'string' && Number.isNaN(toNumber(value)) && value.includes('.'))
+            ids.push(value);
+    }
+    return ids;
+}
+/** Digits after the decimal point in a number as written ("42.50" -> 2, 7 -> 0). */
+function decimalsOf(value) {
+    const text = String(value);
+    const dot = text.indexOf('.');
+    return dot === -1 || /e/i.test(text) ? 0 : text.length - dot - 1;
+}
+/** A decimal places setting as an integer 0-20, or undefined when unset or invalid. */
+function toPrecision(value) {
+    const n = toNumber(value);
+    return Number.isInteger(n) && n >= 0 && n <= 20 ? n : undefined;
+}
+function fireEvent(node, type, detail) {
+    node.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
+}
+/**
+ * A number field's value for the config, or undefined to remove the key. HA's number selector
+ * sends undefined when a field is cleared; Number() of that would save NaN.
+ */
+function editorNumber(value) {
+    if (value === '' || value === null || value === undefined)
+        return undefined;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : undefined;
+}
+
+const POSITION_KEYS = ['icon', 'indicator', 'name', 'minmax', 'value'];
+const POSITION_LABELS = {
+    icon: 'Icon',
+    indicator: 'Change indicator',
+    name: 'Name',
+    minmax: 'Min / max',
+    value: 'Value',
+};
+// The card's defaults (bar-card.ts DEFAULTS), shown when a key is unset.
+const POSITION_DEFAULTS = {
+    icon: 'outside',
+    indicator: 'outside',
+    name: 'inside',
+    minmax: 'off',
+    value: 'inside',
+};
+const POSITION_OPTIONS = [
+    { value: 'inside', label: 'Inside the bar' },
+    { value: 'outside', label: 'Outside the bar' },
+    { value: 'off', label: 'Hidden' },
+];
+const COLOR_ERROR = 'is not a valid color. Use a hex code (#FF0000), a color name (red), or var(--token).';
+/** A min, max or target as typed: a number when numeric, else an entity id; blank removes it. */
+function numberOrEntity(value) {
+    const text = String(value).trim();
+    if (text === '')
+        return undefined;
+    const n = toNumber(text);
+    return Number.isNaN(n) ? text : n;
+}
+/** A height or width as typed: a number of pixels, or a CSS length such as "40px" or "80%". */
+function lengthValue(value) {
+    return numberOrEntity(value);
+}
+function isValidColor(value) {
+    return CSS.supports('color', value);
+}
+class BarCardEditor extends i$1 {
+    // Renders from the config HA passes; nothing is rewritten until the user changes a field.
+    // The old editor turned `entity` into an `entities` list as soon as it opened, which
+    // dropped the entities of a card that had both (issue #16).
+    setConfig(config) {
+        this._config = config;
+    }
+    get _multi() {
+        return Array.isArray(this._config?.entities);
+    }
+    get _entities() {
+        // Only read while the config has an entities list (_multi).
+        return this._config.entities.map((entry) => typeof entry === 'string' ? { entity: entry } : { ...entry });
+    }
+    _fire(config) {
+        this._config = config;
+        fireEvent(this, 'config-changed', { config });
+    }
+    // A cleared field is removed, so the card's default (or the card-level value) applies.
+    _set(key, value) {
+        const config = { ...this._config };
+        if (value === undefined || value === '')
+            delete config[key];
+        else
+            config[key] = value;
+        this._fire(config);
+    }
+    _setNested(key, sub, value) {
+        const nested = { ...(this._config[key] ?? {}) };
+        if (value === undefined || value === '')
+            delete nested[sub];
+        else
+            nested[sub] = value;
+        this._set(key, Object.keys(nested).length ? nested : undefined);
+    }
+    _setEntity(index, key, value) {
+        const entities = this._entities;
+        if (value === undefined || value === '')
+            delete entities[index][key];
+        else
+            entities[index][key] = value;
+        this._set('entities', entities);
+    }
+    _addEntity() {
+        // The first Add turns a single-entity card into a list, keeping its entity first.
+        const entities = this._multi ? this._entities : this._config.entity ? [{ entity: this._config.entity }] : [];
+        const config = { ...this._config, entities: [...entities, { entity: '' }] };
+        delete config.entity;
+        this._fire(config);
+    }
+    _removeEntity(index) {
+        const entities = this._entities;
+        entities.splice(index, 1);
+        this._set('entities', entities);
+        this._focusControl('add-entity');
+    }
+    _moveEntity(index, offset) {
+        const entities = this._entities;
+        const [moved] = entities.splice(index, 1);
+        entities.splice(index + offset, 0, moved);
+        this._set('entities', entities);
+        // The clicked button may now be disabled (first or last row); keep focus on the moved row.
+        this._focusControl(`move-${offset < 0 ? 'up' : 'down'}-${index + offset}`, `remove-entity-${index + offset}`);
+    }
+    get _severity() {
+        return Array.isArray(this._config?.severity) ? this._config.severity.map((s) => ({ ...s })) : [];
+    }
+    _addSeverity() {
+        this._set('severity', [...this._severity, { from: 0, to: 100, color: 'red' }]);
+    }
+    _removeSeverity(index) {
+        const severity = this._severity;
+        severity.splice(index, 1);
+        this._set('severity', severity.length ? severity : undefined);
+        this._focusControl('add-severity');
+    }
+    _setSeverity(index, key, value) {
+        const severity = this._severity;
+        const row = severity[index];
+        if (value === undefined || value === '' || value === false)
+            delete row[key];
+        else
+            row[key] = value;
+        this._set('severity', severity);
+    }
+    // Focus a control that survives the re-render (guide A6): the list's Add button after a
+    // Remove, the moved row's button after a Move. Rows render by position, so the button at
+    // the new index already exists and shows the moved entity once HA passes the config back.
+    _focusControl(...keys) {
+        for (const key of keys) {
+            const el = this.shadowRoot?.querySelector(`[data-focus-key="${key}"]`);
+            if (el && !el.hasAttribute('disabled')) {
+                el.focus();
+                return;
+            }
+        }
+    }
+    // Switch with a visible label. In current HA only slotted text names ha-switch's inner
+    // input; the host aria-label covers older releases (guide A1).
+    _renderToggle(label, checked, onChange) {
+        return b `
+      <div class="toggle-row">
+        <span>${label}</span>
+        <ha-switch
+          aria-label=${label}
+          .checked=${checked}
+          @change=${(ev) => onChange(ev.target.checked)}
+          ><span class="visually-hidden">${label}</span></ha-switch
+        >
+      </div>
+    `;
+    }
+    _renderText(label, value, onChange, helper) {
+        return b `
+      <ha-selector
+        .hass=${this.hass}
+        .required=${false}
+        .label=${label}
+        .helper=${helper}
+        .value=${value === undefined || value === null ? '' : String(value)}
+        .selector=${{ text: {} }}
+        @value-changed=${(ev) => onChange(ev.detail.value ?? '')}
+      ></ha-selector>
+    `;
+    }
+    _renderNumber(label, value, range, onChange, helper) {
+        return b `
+      <ha-selector
+        .hass=${this.hass}
+        .required=${false}
+        .label=${label}
+        .helper=${helper}
+        .value=${value}
+        .selector=${{ number: { mode: 'box', step: 1, ...range } }}
+        @value-changed=${(ev) => onChange(editorNumber(ev.detail.value))}
+      ></ha-selector>
+    `;
+    }
+    _renderSelect(label, value, options, onChange) {
+        return b `
+      <ha-selector
+        .hass=${this.hass}
+        .required=${false}
+        .label=${label}
+        .value=${value}
+        .selector=${{ select: { mode: 'dropdown', options } }}
+        @value-changed=${(ev) => onChange(ev.detail.value)}
+      ></ha-selector>
+    `;
+    }
+    // ha-selector keeps its input in a shadow root, so aria-describedby cannot reach it; the
+    // error is an always-rendered live region whose content changes only when validity flips (A7).
+    _renderColorField(label, value, onChange, helper) {
+        const text = value === undefined || value === null ? '' : String(value);
+        const invalid = text !== '' && !isValidColor(text);
+        return b `
+      <div class="color-field">
+        ${this._renderText(label, text, onChange, helper)}
+        <div class="error-text" aria-live="polite">
+          ${invalid
+            ? b `<ha-icon icon="mdi:alert-circle" aria-hidden="true"></ha-icon
+                ><span><strong>Error:</strong> ${label} ${COLOR_ERROR}</span>`
+            : A}
         </div>
       </div>
-    `}_createEntitiesValues(){if(!this.hass||!this._config)return[nt``];const t=this._options.entities,e=[];for(const i of this._configArray){const n=this._configArray.indexOf(i);e.push(nt`
-        <div class="sub-category" style="display: flex; flex-direction: row; align-items: center;">
-          <div style="display: flex; align-items: center; flex-direction: column;">
-            <div
-              style="font-size: 10px; margin-bottom: -8px; opacity: 0.5;"
-              @click=${this._toggleThing}
-              .options=${t.options.entities[n]}
-              .optionsTarget=${t.options.entities}
-              .index=${n}
-            >
-              options
-            </div>
-            <ha-icon
-              icon="mdi:chevron-${t.options.entities[n].show?"up":"down"}"
-              @click=${this._toggleThing}
-              .options=${t.options.entities[n]}
-              .optionsTarget=${t.options.entities}
-              .index=${n}
-            ></ha-icon>
-          </div>
-          <div class="value" style="flex-grow: 1;">
-            <paper-input
-              label="Entity"
-              @value-changed=${this._valueChanged}
-              .configAttribute=${"entity"}
-              .configObject=${this._configArray[n]}
-              .value=${i.entity}
-            >
-            </paper-input>
-          </div>
-          ${0!==n?nt`
-                <ha-icon
-                  class="ha-icon-large"
-                  icon="mdi:arrow-up"
-                  @click=${this._moveEntity}
-                  .configDirection=${"up"}
-                  .configArray=${this._config.entities}
-                  .arrayAttribute=${"entities"}
-                  .arraySource=${this._config}
-                  .index=${n}
-                ></ha-icon>
-              `:nt`
-                <ha-icon icon="mdi:arrow-up" style="opacity: 25%;" class="ha-icon-large"></ha-icon>
-              `}
-          ${n!==this._configArray.length-1?nt`
-                <ha-icon
-                  class="ha-icon-large"
-                  icon="mdi:arrow-down"
-                  @click=${this._moveEntity}
-                  .configDirection=${"down"}
-                  .configArray=${this._config.entities}
-                  .arrayAttribute=${"entities"}
-                  .arraySource=${this._config}
-                  .index=${n}
-                ></ha-icon>
-              `:nt`
-                <ha-icon icon="mdi:arrow-down" style="opacity: 25%;" class="ha-icon-large"></ha-icon>
-              `}
-          <ha-icon
-            class="ha-icon-large"
-            icon="mdi:close"
-            @click=${this._removeEntity}
-            .configAttribute=${"entity"}
-            .configArray=${"entities"}
-            .configIndex=${n}
-          ></ha-icon>
-        </div>
-        ${t.options.entities[n].show?nt`
-              <div class="options">
-                ${this._createBarElement(n)} ${this._createValueElement(n)}
-                ${this._createPositionsElement(n)} ${this._createSeverityElement(n)}
-                ${this._createAnimationElement(n)} ${this._createActionsElement(n)}
-              </div>
-            `:""}
-      `)}return e}_createEntitiesElement(){if(!this.hass||!this._config)return nt``;const t=this._options.entities;return nt`
+    `;
+    }
+    // Min, max and target take a number or an entity id.
+    _renderRange(values, onChange) {
+        const helper = 'A number, or an entity whose state is a number.';
+        return b `
+      ${this._renderText('Minimum', values.min, (v) => onChange('min', numberOrEntity(v)), helper)}
+      ${this._renderText('Maximum', values.max, (v) => onChange('max', numberOrEntity(v)), helper)}
+      ${this._renderText('Target', values.target, (v) => onChange('target', numberOrEntity(v)), `${helper} Adds a target marker.`)}
+    `;
+    }
+    render() {
+        if (!this._config || !this.hass)
+            return A;
+        return b `
       <div class="card-config">
-        <div class="option" @click=${this._toggleThing} .options=${t} .optionsTarget=${this._options}>
-          <div class="row">
-            <ha-icon .icon=${`mdi:${t.icon}`}></ha-icon>
-            <div class="title">${t.name}</div>
-            <ha-icon .icon=${t.show?"mdi:chevron-up":"mdi:chevron-down"} style="margin-left: auto;"></ha-icon>
-          </div>
-          <div class="secondary">${t.secondary}</div>
-        </div>
-        ${t.show?nt`
-              <div class="card-background" style="max-height: 400px; overflow: auto;">
-                ${this._createEntitiesValues()}
-                <div class="sub-category" style="display: flex; flex-direction: column; align-items: flex-end;">
-                  <ha-fab
-                    mini
-                    icon="mdi:plus"
-                    @click=${this._addEntity}
-                    .configArray=${this._configArray}
-                    .configAddValue=${"entity"}
-                    .sourceArray=${this._config.entities}
-                  ></ha-fab>
-                </div>
-              </div>
-            `:""}
+        ${this._renderEntitiesSection()} ${this._renderBarSection()} ${this._renderValueSection()}
+        ${this._renderPositions()} ${this._renderSeverity()} ${this._renderAnimation()} ${this._renderActions()}
       </div>
-    `}_createAppearanceElement(){if(!this.hass)return nt``;const t=this._options.appearance;return nt`
-        <div class="option" @click=${this._toggleThing} .options=${t} .optionsTarget=${this._options}>
-          <div class="row">
-            <ha-icon .icon=${`mdi:${t.icon}`}></ha-icon>
-            <div class="title">${t.name}</div>
-            <ha-icon
-              .icon=${t.show?"mdi:chevron-up":"mdi:chevron-down"}
-              style="margin-left: auto;"
-            ></ha-icon>
-          </div>
-          <div class="secondary">${t.secondary}</div>
-        </div>
-        ${t.show?nt`
-                <div class="card-background">
-                  ${this._createCardElement()} ${this._createBarElement(null)} ${this._createValueElement(null)}
-                  ${this._createPositionsElement(null)} ${this._createSeverityElement(null)}
-                  ${this._createAnimationElement(null)}
-                </div>
-              `:""}
-      </div>`}_createBarElement(t){let e,i;return null!==t?(e=this._options.entities.options.entities[t].options.bar,i=this._configArray[t]):(e=this._options.appearance.options.bar,i=this._config),nt`
-      <div class="category" id="bar">
-        <div
-          class="sub-category"
-          @click=${this._toggleThing}
-          .options=${e}
-          .optionsTarget=${this._options.appearance.options}
-        >
-          <div class="row">
-            <ha-icon .icon=${`mdi:${e.icon}`}></ha-icon>
-            <div class="title">${e.name}</div>
-            <ha-icon .icon=${e.show?"mdi:chevron-up":"mdi:chevron-down"} style="margin-left: auto;"></ha-icon>
-          </div>
-          <div class="secondary">${e.secondary}</div>
-        </div>
-        ${e.show?nt`
-              <div class="value">
-                <div>
-                  <paper-dropdown-menu
-                    label="Direction"
-                    @selected-item-changed=${this._valueChanged}
-                    .configObject=${i}
-                    .configAttribute=${"direction"}
-                    .ignoreNull=${!0}
-                  >
-                    <paper-listbox
-                      slot="dropdown-content"
-                      attr-for-selected="item-name"
-                      selected="${i.direction?i.direction:null}"
-                    >
-                      <paper-item item-name="right">right</paper-item>
-                      <paper-item item-name="up">up</paper-item>
-                    </paper-listbox>
-                  </paper-dropdown-menu>
-                  ${i.direction?nt`
-                        <ha-icon
-                          class="ha-icon-large"
-                          icon="mdi:close"
-                          @click=${this._valueChanged}
-                          .value=${""}
-                          .configAttribute=${"direction"}
-                          .configObject=${i}
-                        ></ha-icon>
-                      `:""}
-                </div>
-                ${null!==t?nt`
-                      <paper-input
-                        label="Name"
-                        .value="${i.name?i.name:""}"
-                        editable
-                        .configAttribute=${"name"}
-                        .configObject=${i}
-                        @value-changed=${this._valueChanged}
-                      ></paper-input>
-                    `:""}
-                <paper-input
-                  label="Icon"
-                  .value="${i.icon?i.icon:""}"
-                  editable
-                  .configAttribute=${"icon"}
-                  .configObject=${i}
-                  @value-changed=${this._valueChanged}
-                ></paper-input>
-                <paper-input
-                  label="Height"
-                  .value="${i.height?i.height:""}"
-                  editable
-                  .configAttribute=${"height"}
-                  .configObject=${i}
-                  @value-changed=${this._valueChanged}
-                ></paper-input>
-                <paper-input
-                  label="Width"
-                  .value="${i.width?i.width:""}"
-                  editable
-                  .configAttribute=${"width"}
-                  .configObject=${i}
-                  @value-changed=${this._valueChanged}
-                ></paper-input>
-                <paper-input
-                  label="Color"
-                  .value="${i.color?i.color:""}"
-                  editable
-                  .configAttribute=${"color"}
-                  .configObject=${i}
-                  @value-changed=${this._valueChanged}
-                ></paper-input>
-              </div>
-            `:""}
+    `;
+    }
+    _renderEntitiesSection() {
+        const config = this._config;
+        return b `
+      <div class="section">
+        <h3>Entities</h3>
+        ${this._multi
+            ? b `
+              <p class="helper-text">Each entity is one bar. Settings in an entity's panel override the card settings below.</p>
+              ${this._entities.length === 0 ? b `<p class="info-text">No entities yet. Add at least one.</p>` : A}
+              ${this._entities.map((entry, index) => this._renderEntity(entry, index))}
+            `
+            : b `
+              <ha-selector
+                .hass=${this.hass}
+                .required=${true}
+                .label=${'Entity'}
+                .value=${config.entity ?? ''}
+                .selector=${{ entity: {} }}
+                @value-changed=${(ev) => this._set('entity', ev.detail.value)}
+              ></ha-selector>
+            `}
+        <ha-button data-focus-key="add-entity" @click=${this._addEntity}>Add entity</ha-button>
       </div>
-    `}_createAnimationElement(t){let e,i;return null!==t?(e=this._options.entities.options.entities[t].options.animation,i=this._configArray[t]):(e=this._options.appearance.options.animation,i=this._config),i.animation={...i.animation},nt`
-      <div class="category" id="bar">
-        <div
-          class="sub-category"
-          @click=${this._toggleThing}
-          .options=${e}
-          .optionsTarget=${this._options.appearance.options}
-        >
-          <div class="row">
-            <ha-icon .icon=${`mdi:${e.icon}`}></ha-icon>
-            <div class="title">${e.name}</div>
-            <ha-icon .icon=${e.show?"mdi:chevron-up":"mdi:chevron-down"} style="margin-left: auto;"></ha-icon>
-          </div>
-          <div class="secondary">${e.secondary}</div>
-        </div>
-        ${e.show?i.animation?nt`
-                <div class="value">
-                  <div>
-                    <paper-dropdown-menu
-                      label="State"
-                      @selected-item-changed=${this._valueChanged}
-                      .configAttribute=${"state"}
-                      .configObject=${i.animation}
-                      .index=${t}
-                      .ignoreNull=${!0}
-                    >
-                      <paper-listbox
-                        slot="dropdown-content"
-                        attr-for-selected="item-name"
-                        selected="${i.animation.state?i.animation.state:null}"
-                      >
-                        <paper-item item-name="on">on</paper-item>
-                        <paper-item item-name="off">off</paper-item>
-                      </paper-listbox>
-                    </paper-dropdown-menu>
-                    ${i.animation.state?nt`
-                          <ha-icon
-                            class="ha-icon-large"
-                            icon="mdi:close"
-                            @click=${this._valueChanged}
-                            .value=${""}
-                            .configAttribute=${"state"}
-                            .configObject=${i.animation}
-                            .index=${t}
-                          ></ha-icon>
-                        `:""}
-                  </div>
-                  <paper-input
-                    label="Speed"
-                    .value="${i.animation.speed?i.animation.speed:""}"
-                    editable
-                    @value-changed=${this._valueChanged}
-                    .configAttribute=${"speed"}
-                    .configObject=${i.animation}
-                    .index=${t}
-                  ></paper-input>
-                </div>
-              `:nt`
-                <div class="value">
-                  <div>
-                    <paper-dropdown-menu
-                      label="State"
-                      @selected-item-changed=${this._valueChanged}
-                      .configObject=${i}
-                      .configAttribute=${"state"}
-                      .configAdd=${"animation"}
-                      .index=${t}
-                      .ignoreNull=${!0}
-                    >
-                      <paper-listbox slot="dropdown-content" attr-for-selected="item-name">
-                        <paper-item item-name="on">on</paper-item>
-                        <paper-item item-name="off">off</paper-item>
-                      </paper-listbox>
-                    </paper-dropdown-menu>
-                  </div>
-                  <paper-input
-                    label="Speed"
-                    editable
-                    .value=${""}
-                    @value-changed=${this._valueChanged}
-                    .configAttribute=${"speed"}
-                    .configObject=${i}
-                    .configAdd=${"animation"}
-                    .index=${t}
-                  ></paper-input>
-                </div>
-              `:""}
-      </div>
-    `}_createSeverityElement(t){let e,i;null!==t?(e=this._options.entities.options.entities[t].options.severity,i=this._configArray[t]):(e=this._options.appearance.options.severity,i=this._config);const n=i.severity?i.severity.length:0;return nt`
-      <div class="category" id="bar">
-        <div
-          class="sub-category"
-          @click=${this._toggleThing}
-          .options=${e}
-          .optionsTarget=${this._options.appearance.options}
-        >
-          <div class="row">
-            <ha-icon .icon=${`mdi:${e.icon}`}></ha-icon>
-            <div class="title">${e.name}</div>
-            <ha-icon .icon=${e.show?"mdi:chevron-up":"mdi:chevron-down"} style="margin-left: auto;"></ha-icon>
-          </div>
-          <div class="secondary">${e.secondary}</div>
-        </div>
-        ${e.show?nt`
-              <div class="card-background" style="overflow: auto; max-height: 420px;">
-                ${n>0?nt`
-                      ${this._createSeverityValues(t)}
-                    `:""}
-                <div class="sub-category" style="display: flex; flex-direction: column; align-items: flex-end;">
-                  <ha-fab mini icon="mdi:plus" @click=${this._addSeverity} .index=${t}></ha-fab>
-                </div>
-              </div>
-            `:""}
-      </div>
-    `}_createSeverityValues(t){let e;e=null===t?this._config:this._configArray[t];const i=[];for(const n of e.severity){const a=e.severity.indexOf(n);i.push(nt`
-        <div class="sub-category" style="display: flex; flex-direction: row; align-items: center;">
-          <div class="value">
-            <div style="display:flex;">
-              <paper-input
-                label="From"
-                type="number"
-                .value="${n.from||0===n.from?n.from:""}"
-                editable
-                .severityAttribute=${"from"}
-                .index=${t}
-                .severityIndex=${a}
-                @value-changed=${this._updateSeverity}
-              ></paper-input>
-              <paper-input
-                label="To"
-                type="number"
-                .value="${n.to?n.to:""}"
-                editable
-                .severityAttribute=${"to"}
-                .index=${t}
-                .severityIndex=${a}
-                @value-changed=${this._updateSeverity}
-              ></paper-input>
-            </div>
-            <div style="display:flex;">
-              <paper-input
-                label="Color"
-                .value="${n.color?n.color:""}"
-                editable
-                .severityAttribute=${"color"}
-                .index=${t}
-                .severityIndex=${a}
-                @value-changed=${this._updateSeverity}
-              ></paper-input>
-              <paper-input
-                label="Icon"
-                .value="${n.icon?n.icon:""}"
-                editable
-                .severityAttribute=${"icon"}
-                .index=${t}
-                .severityIndex=${a}
-                @value-changed=${this._updateSeverity}
-              ></paper-input>
-            </div>
-            ${n.hide?nt`
-                  <ha-switch
-                    checked
-                    .severityAttribute=${"hide"}
-                    .index=${t}
-                    .severityIndex=${a}
-                    .value=${!n.hide}
-                    @change=${this._updateSeverity}
-                    >Hide</ha-switch
-                  >
-                `:nt`
-                  <ha-switch
-                    unchecked
-                    .severityAttribute=${"hide"}
-                    .index=${t}
-                    .severityIndex=${a}
-                    .value=${!n.hide}
-                    @change=${this._updateSeverity}
-                    >Hide</ha-switch
-                  >
-                `}
-          </div>
-          <div style="display: flex;">
-            ${0!==a?nt`
-                  <ha-icon
-                    class="ha-icon-large"
-                    icon="mdi:arrow-up"
-                    @click=${this._moveSeverity}
-                    .configDirection=${"up"}
-                    .index=${t}
-                    .severityIndex=${a}
-                  ></ha-icon>
-                `:nt`
-                  <ha-icon icon="mdi:arrow-up" style="opacity: 25%;" class="ha-icon-large"></ha-icon>
-                `}
-            ${a!==e.severity.length-1?nt`
-                  <ha-icon
-                    class="ha-icon-large"
-                    icon="mdi:arrow-down"
-                    @click=${this._moveSeverity}
-                    .configDirection=${"down"}
-                    .index=${t}
-                    .severityIndex=${a}
-                  ></ha-icon>
-                `:nt`
-                  <ha-icon icon="mdi:arrow-down" style="opacity: 25%;" class="ha-icon-large"></ha-icon>
-                `}
-            <ha-icon
-              class="ha-icon-large"
-              icon="mdi:close"
-              @click=${this._removeSeverity}
-              .index=${t}
-              .severityIndex=${a}
-            ></ha-icon>
-          </div>
-        </div>
-      `)}return i}_createCardElement(){if(!this.hass)return nt``;const t=this._config,e=this._options.appearance.options.card;return nt`
-      <div class="category" id="card">
-        <div
-          class="sub-category"
-          @click=${this._toggleThing}
-          .options=${e}
-          .optionsTarget=${this._options.appearance.options}
-        >
-          <div class="row">
-            <ha-icon .icon=${`mdi:${e.icon}`}></ha-icon>
-            <div class="title">${e.name}</div>
-            <ha-icon .icon=${e.show?"mdi:chevron-up":"mdi:chevron-down"} style="margin-left: auto;"></ha-icon>
-          </div>
-          <div class="secondary">${e.secondary}</div>
-        </div>
-        ${e.show?nt`
-              <div class="value-container">
-                <paper-input
-                  editable
-                  label="Header Title"
-                  .value="${t.title?t.title:""}"
-                  .configObject=${t}
-                  .configAttribute=${"title"}
-                  @value-changed=${this._valueChanged}
-                ></paper-input>
-                <paper-input
-                  class="value-number"
-                  type="number"
-                  label="Columns"
-                  .value=${t.columns?t.columns:""}
-                  .configObject=${t}
-                  .configAttribute=${"columns"}
-                  @value-changed=${this._valueChanged}
-                ></paper-input>
-                <div>
-                  ${t.entity_row?nt`
-                        <ha-switch
-                          checked
-                          .configAttribute=${"entity_row"}
-                          .configObject=${t}
-                          .value=${!t.entity_row}
-                          @change=${this._valueChanged}
-                          >Entity Row</ha-switch
-                        >
-                      `:nt`
-                        <ha-switch
-                          unchecked
-                          .configAttribute=${"entity_row"}
-                          .configObject=${t}
-                          .value=${!t.entity_row}
-                          @change=${this._valueChanged}
-                          >Entity Row</ha-switch
-                        >
-                      `}
-                </div>
-              </div>
-            `:""}
-      </div>
-    `}_createPositionsValues(t){let e;e=null===t?this._config:this._configArray[t],e.positions={...e.positions};const i=[],n=Object.keys({icon:"outside",indicator:"outside",name:"inside",minmax:"off",value:"inside"});for(const t of n)e.positions[t]?i.push(nt`
-          <div class="value">
-            <paper-dropdown-menu
-              label="${t}"
-              @value-changed=${this._valueChanged}
-              .configAttribute=${t}
-              .configObject=${e.positions}
-              .ignoreNull=${!0}
+    `;
+    }
+    _renderEntity(entry, index) {
+        const count = this._entities.length;
+        const title = entry.name || entry.entity || `Entity ${index + 1}`;
+        const set = (key, value) => this._setEntity(index, key, value);
+        return b `
+      <ha-expansion-panel outlined .header=${title}>
+        <div class="panel-content">
+          <ha-selector
+            .hass=${this.hass}
+            .required=${true}
+            .label=${'Entity'}
+            .value=${entry.entity ?? ''}
+            .selector=${{ entity: {} }}
+            @value-changed=${(ev) => set('entity', ev.detail.value)}
+          ></ha-selector>
+          ${this._renderText('Name', entry.name, (v) => set('name', v), 'Blank uses the entity name.')}
+          <ha-selector
+            .hass=${this.hass}
+            .required=${false}
+            .label=${'Icon'}
+            .value=${entry.icon ?? ''}
+            .selector=${{ icon: {} }}
+            @value-changed=${(ev) => set('icon', ev.detail.value)}
+          ></ha-selector>
+          ${this._renderAttribute(entry.entity, entry.attribute, (v) => set('attribute', v))}
+          ${this._renderColorField('Color', entry.color, (v) => set('color', v), 'Blank uses the card color.')}
+          ${this._renderRange(entry, set)}
+          ${this._renderNumber('Decimal places', entry.decimal, { min: 0, max: 20 }, (v) => set('decimal', v))}
+          ${this._renderText('Unit', entry.unit_of_measurement, (v) => set('unit_of_measurement', v))}
+          <div class="button-row">
+            <ha-button
+              appearance="plain"
+              data-focus-key="move-up-${index}"
+              ?disabled=${index === 0}
+              @click=${() => this._moveEntity(index, -1)}
+              >Move up<span class="visually-hidden"> ${title}</span></ha-button
             >
-              <paper-listbox
-                slot="dropdown-content"
-                attr-for-selected="item-name"
-                .selected=${e.positions[t]}
-              >
-                <paper-item item-name="inside">inside</paper-item>
-                <paper-item item-name="outside">outside</paper-item>
-                <paper-item item-name="off">off</paper-item>
-              </paper-listbox>
-            </paper-dropdown-menu>
-            <ha-icon
-              class="ha-icon-large"
-              icon="mdi:close"
-              @click=${this._valueChanged}
-              .value=${""}
-              .configAttribute=${t}
-              .configObject=${e.positions}
-            ></ha-icon>
-          </div>
-        `):i.push(nt`
-          <div class="value">
-            <paper-dropdown-menu
-              label="${t}"
-              @value-changed=${this._valueChanged}
-              .configAttribute=${t}
-              .configObject=${e.positions}
+            <ha-button
+              appearance="plain"
+              data-focus-key="move-down-${index}"
+              ?disabled=${index === count - 1}
+              @click=${() => this._moveEntity(index, 1)}
+              >Move down<span class="visually-hidden"> ${title}</span></ha-button
             >
-              <paper-listbox slot="dropdown-content" .selected=${null}>
-                <paper-item>inside</paper-item>
-                <paper-item>outside</paper-item>
-                <paper-item>off</paper-item>
-              </paper-listbox>
-            </paper-dropdown-menu>
+            <ha-button
+              appearance="plain"
+              variant="danger"
+              data-focus-key="remove-entity-${index}"
+              @click=${() => this._removeEntity(index)}
+              >Remove<span class="visually-hidden"> ${title}</span></ha-button
+            >
           </div>
-        `);return i}_createPositionsElement(t){if(!this.hass)return nt``;let e;return e=null===t?this._options.appearance.options.positions:this._options.entities.options.entities[t].options.positions,nt`
-      <div class="category">
-        <div
-          class="sub-category"
-          @click=${this._toggleThing}
-          .options=${e}
-          .optionsTarget=${this._options.appearance.options}
-        >
-          <div class="row">
-            <ha-icon .icon=${`mdi:${e.icon}`}></ha-icon>
-            <div class="title">${e.name}</div>
-            <ha-icon .icon=${e.show?"mdi:chevron-up":"mdi:chevron-down"} style="margin-left: auto;"></ha-icon>
-          </div>
-          <div class="secondary">${e.secondary}</div>
         </div>
-        ${e.show?nt`
-              ${this._createPositionsValues(t)}
-            `:""}
+      </ha-expansion-panel>
+    `;
+    }
+    _renderAttribute(entityId, value, onChange) {
+        return b `
+      <ha-selector
+        .hass=${this.hass}
+        .required=${false}
+        .label=${'Attribute'}
+        .helper=${'Show an attribute instead of the state. Blank shows the state.'}
+        .value=${value ?? ''}
+        .selector=${{ attribute: { entity_id: entityId ?? '' } }}
+        @value-changed=${(ev) => onChange(ev.detail.value ?? '')}
+      ></ha-selector>
+    `;
+    }
+    _renderBarSection() {
+        const config = this._config;
+        return b `
+      <div class="section">
+        <h3>Card</h3>
+        ${this._renderText('Title', config.title, (v) => this._set('title', v))}
+        ${this._multi
+            ? A
+            : b `
+              ${this._renderText('Name', config.name, (v) => this._set('name', v), 'Blank uses the entity name.')}
+              <ha-selector
+                .hass=${this.hass}
+                .required=${false}
+                .label=${'Icon'}
+                .value=${config.icon ?? ''}
+                .selector=${{ icon: {} }}
+                @value-changed=${(ev) => this._set('icon', ev.detail.value)}
+              ></ha-selector>
+              ${this._renderAttribute(config.entity, config.attribute, (v) => this._set('attribute', v))}
+            `}
+        ${this._renderColorField('Color', config.color, (v) => this._set('color', v), 'Blank uses the theme color.')}
+        ${this._renderText('Height', config.height, (v) => this._set('height', lengthValue(v)), 'Bar height: a number of pixels or a CSS length (40px). Blank fits two lines of text.')}
+        ${this._renderText('Width', config.width, (v) => this._set('width', v), 'Bar width as a CSS length (70%). Blank fills the row.')}
+        ${this._renderSelect('Direction', config.direction ?? 'right', [
+            { value: 'right', label: 'Right (horizontal bar)' },
+            { value: 'up', label: 'Up (vertical bar)' },
+        ], (v) => this._set('direction', v))}
+        ${this._multi
+            ? b `
+              ${this._renderNumber('Columns', config.columns, { min: 1 }, (v) => this._set('columns', v), 'Bars per row.')}
+              ${this._renderToggle('All bars on one row', config.stack === 'horizontal', (checked) => this._set('stack', checked ? 'horizontal' : undefined))}
+            `
+            : A}
+        ${this._renderToggle('Entity row (no card background)', config.entity_row === true, (checked) => this._set('entity_row', checked || undefined))}
       </div>
-    `}_createValueElement(t){if(!this.hass)return nt``;let e,i;return null!==t?(e=this._options.entities.options.entities[t].options.value,i=this._configArray[t]):(e=this._options.appearance.options.value,i=this._config),nt`
-      <div class="category" id="value">
-        <div
-          class="sub-category"
-          @click=${this._toggleThing}
-          .options=${e}
-          .optionsTarget=${this._options.appearance.options}
-        >
-          <div class="row">
-            <ha-icon .icon=${`mdi:${e.icon}`}></ha-icon>
-            <div class="title">${e.name}</div>
-            <ha-icon .icon=${e.show?"mdi:chevron-up":"mdi:chevron-down"} style="margin-left: auto;"></ha-icon>
-          </div>
-          <div class="secondary">${e.secondary}</div>
+    `;
+    }
+    _renderValueSection() {
+        const config = this._config;
+        return b `
+      <div class="section">
+        <h3>Value</h3>
+        ${this._renderRange(config, (key, value) => this._set(key, value))}
+        ${this._renderNumber('Decimal places', config.decimal, { min: 0, max: 20 }, (v) => this._set('decimal', v), "Blank uses the entity's display precision.")}
+        ${this._renderText('Unit', config.unit_of_measurement, (v) => this._set('unit_of_measurement', v), "Blank uses the entity's unit.")}
+        ${this._renderToggle('Limit value to min and max', config.limit_value === true, (checked) => this._set('limit_value', checked || undefined))}
+        ${this._renderToggle('Show remaining (max minus value)', config.complementary === true, (checked) => this._set('complementary', checked || undefined))}
+      </div>
+    `;
+    }
+    _renderPositions() {
+        const positions = (this._config.positions ?? {});
+        return b `
+      <ha-expansion-panel outlined .header=${'Positions'}>
+        <div class="panel-content">
+          ${POSITION_KEYS.map((key) => this._renderSelect(POSITION_LABELS[key], positions[key] ?? POSITION_DEFAULTS[key], POSITION_OPTIONS, (v) => this._setNested('positions', key, v)))}
         </div>
-        ${e.show?nt`
-              <div class="value">
-                ${i.limit_value?nt`
-                      <ha-switch
-                        checked
-                        .configAttribute=${"limit_value"}
-                        .configObject=${i}
-                        .value=${!i.limit_value}
-                        @change=${this._valueChanged}
-                        >Limit Value</ha-switch
-                      >
-                    `:nt`
-                      <ha-switch
-                        unchecked
-                        .configObject=${i}
-                        .configAttribute=${"limit_value"}
-                        .value=${!i.limit_value}
-                        @change=${this._valueChanged}
-                        >Limit Value</ha-switch
-                      >
-                    `}
-                ${i.complementary?nt`
-                      <ha-switch
-                        checked
-                        .configAttribute=${"complementary"}
-                        .configObject=${i}
-                        .value=${!i.complementary}
-                        @change=${this._valueChanged}
-                        >Complementary</ha-switch
-                      >
-                    `:nt`
-                      <ha-switch
-                        unchecked
-                        .configObject=${i}
-                        .configAttribute=${"complementary"}
-                        .value=${!i.complementary}
-                        @change=${this._valueChanged}
-                        >Complementary</ha-switch
-                      >
-                    `}
-                <paper-input
-                  class="value-number"
-                  label="Decimal"
-                  type="number"
-                  .value="${i.decimal?i.decimal:""}"
-                  editable
-                  .configAttribute=${"decimal"}
-                  .configObject=${i}
-                  @value-changed=${this._valueChanged}
-                ></paper-input>
-                <paper-input
-                  class="value-number"
-                  type="number"
-                  label="Min"
-                  .value="${i.min?i.min:""}"
-                  editable
-                  .configAttribute=${"min"}
-                  .configObject=${i}
-                  @value-changed=${this._valueChanged}
-                ></paper-input>
-                <paper-input
-                  class="value-number"
-                  type="number"
-                  label="Max"
-                  .value="${i.max?i.max:""}"
-                  editable
-                  .configAttribute=${"max"}
-                  .configObject=${i}
-                  @value-changed=${this._valueChanged}
-                ></paper-input>
-                <paper-input
-                  class="value-number"
-                  type="number"
-                  label="Target"
-                  .value="${i.target?i.target:""}"
-                  editable
-                  .configAttribute=${"target"}
-                  .configObject=${i}
-                  @value-changed=${this._valueChanged}
-                ></paper-input>
-                <paper-input
-                  label="Unit of Measurement"
-                  .value="${i.unit_of_measurement?i.unit_of_measurement:""}"
-                  editable
-                  .configAttribute=${"unit_of_measurement"}
-                  .configObject=${i}
-                  @value-changed=${this._valueChanged}
-                ></paper-input>
-                <paper-input
-                  label="Attribute"
-                  .value="${i.attribute?i.attribute:""}"
-                  editable
-                  .configAttribute=${"attribute"}
-                  .configObject=${i}
-                  @value-changed=${this._valueChanged}
-                ></paper-input>
-              </div>
-            `:""}
+      </ha-expansion-panel>
+    `;
+    }
+    _renderSeverity() {
+        const severity = this._severity;
+        return b `
+      <ha-expansion-panel outlined .header=${'Severity colors'}>
+        <div class="panel-content">
+          <p class="helper-text">
+            Bar color and icon by value. A row matches values from its From value to its To value, or a text state such as
+            "on" when Text is set. The last matching row wins.
+          </p>
+          ${severity.length === 0 ? b `<p class="info-text">No severity rows. The bar uses the card color.</p>` : A}
+          ${severity.map((row, index) => this._renderSeverityRow(row, index))}
+          <ha-button data-focus-key="add-severity" @click=${this._addSeverity}>Add severity</ha-button>
+        </div>
+      </ha-expansion-panel>
+    `;
+    }
+    _renderSeverityRow(row, index) {
+        const n = index + 1;
+        const color = row.color ?? '';
+        const invalid = color === '' || !isValidColor(color);
+        const errorId = `severity-color-error-${index}`;
+        const input = (label, key, type = 'text', convert = (v) => v) => b `
+      <label class="row-field">
+        <span>${label}</span>
+        <input
+          type=${type}
+          class="row-input"
+          aria-label="Severity ${n} ${label.toLowerCase()}"
+          .value=${row[key] === undefined || row[key] === null ? '' : String(row[key])}
+          @change=${(ev) => this._setSeverity(index, key, convert(ev.target.value))}
+        />
+      </label>
+    `;
+        return b `
+      <div class="severity-row">
+        <span class="row-title">Severity ${n}</span>
+        <div class="severity-fields">
+          ${input('From', 'from', 'number', editorNumber)} ${input('To', 'to', 'number', editorNumber)} ${input('Text', 'text')}
+          <label class="row-field">
+            <span>Color</span>
+            <input
+              type="text"
+              class="row-input"
+              aria-label="Severity ${n} color"
+              aria-invalid=${invalid ? 'true' : 'false'}
+              aria-describedby=${invalid ? errorId : A}
+              .value=${color}
+              @input=${(ev) => this._setSeverity(index, 'color', ev.target.value)}
+            />
+          </label>
+          ${input('Icon', 'icon')}
+        </div>
+        ${invalid
+            ? b `<p id=${errorId} class="error-text">
+              <ha-icon icon="mdi:alert-circle" aria-hidden="true"></ha-icon>
+              <span><strong>Error:</strong> Severity ${n} color ${COLOR_ERROR}</span>
+            </p>`
+            : A}
+        <div class="button-row">
+          ${this._renderToggle(`Hide bar (severity ${n})`, row.hide === true, (checked) => this._setSeverity(index, 'hide', checked))}
+          <ha-button appearance="plain" variant="danger" @click=${() => this._removeSeverity(index)}
+            >Remove<span class="visually-hidden"> severity ${n}</span></ha-button
+          >
+        </div>
       </div>
-    `}_toggleThing(t){const e=t.target.options,i=!e.show;if(t.target.optionsTarget)if(Array.isArray(t.target.optionsTarget))for(const e of t.target.optionsTarget)e.show=!1;else for(const[e]of Object.entries(t.target.optionsTarget))t.target.optionsTarget[e].show=!1;e.show=i,this._toggle=!this._toggle}_addEntity(t){if(!this._config||!this.hass)return;const e=t.target;let i;i=e.configAddObject?e.configAddObject:{[e.configAddValue]:""};const n=e.configArray.slice();n.push(i),this._config.entities=n,d(this,"config-changed",{config:this._config})}_moveEntity(t){if(!this._config||!this.hass)return;const e=t.target;let i=e.configArray.slice();"up"==e.configDirection?i=o(i,e.index,e.index-1):"down"==e.configDirection&&(i=o(i,e.index,e.index+1)),this._config.entities=i,d(this,"config-changed",{config:this._config})}_removeEntity(t){if(!this._config||!this.hass)return;const e=t.target,i=[];let n=0;for(const t of this._configArray)e.configIndex!==n&&i.push(t),n++;const a={[e.configArray]:i};this._config=Object.assign(this._config,a),d(this,"config-changed",{config:this._config})}_addSeverity(t){if(!this._config||!this.hass)return;const e=t.target;let i;i=null===e.index?this._config.severity:this._config.entities[e.index].severity,i||(i=[]);const n=i.slice();n.push({from:"",to:"",color:""}),null===e.index?this._config.severity=n:this._configArray[e.index].severity=n,this._config.entities=this._configArray,d(this,"config-changed",{config:this._config})}_moveSeverity(t){if(!this._config||!this.hass)return;const e=t.target;let i;i=null===e.index?this._config.severity:this._config.entities[e.index].severity;let n=i.slice();"up"==e.configDirection?n=o(n,e.severityIndex,e.severityIndex-1):"down"==e.configDirection&&(n=o(n,e.severityIndex,e.severityIndex+1)),null===e.index?this._config.severity=n:this._configArray[e.index].severity=n,this._config.entities=this._configArray,d(this,"config-changed",{config:this._config})}_removeSeverity(t){if(!this._config||!this.hass)return;const e=t.target;let i;i=null===e.index?this._config.severity:this._configArray[e.index].severity;const n=i.slice(),a=[];let o=0;for(const{}of n)e.severityIndex!==o&&a.push(n[o]),o++;null===e.index?0===a.length?delete this._config.severity:this._config.severity=a:0===a.length?delete this._configArray[e.index].severity:this._configArray[e.index].severity=a,this._config.entities=this._configArray,d(this,"config-changed",{config:this._config})}_updateSeverity(t){const e=t.target;let i;i=null===e.index?this._config.severity:this._configArray[e.index].severity;const n=[];for(const t in i)if(e.severityIndex==t){const a={...i[t]},o={[e.severityAttribute]:e.value},r=Object.assign(a,o);""==e.value&&delete r[e.severityAttribute],n.push(r)}else n.push(i[t]);null===e.index?this._config.severity=n:this._configArray[e.index].severity=n,this._config.entities=this._configArray,d(this,"config-changed",{config:this._config})}_valueChanged(t){if(!this._config||!this.hass)return;const e=t.target;if(e.configObject[e.configAttribute]!=e.value){if(e.configAdd&&""!==e.value&&(e.configObject=Object.assign(e.configObject,{[e.configAdd]:{[e.configAttribute]:e.value}})),e.configAttribute&&e.configObject&&!e.configAdd)if(""==e.value||!1===e.value){if(1==e.ignoreNull)return;delete e.configObject[e.configAttribute]}else console.log(e.configObject),e.configObject[e.configAttribute]=e.value;this._config.entities=this._configArray,d(this,"config-changed",{config:this._config})}}static get styles(){return y`
-      .option {
-        padding: 4px 0px;
-        cursor: pointer;
-      }
-      .options {
-        background: var(--primary-background-color);
-        border-radius: var(--ha-card-border-radius);
-        cursor: pointer;
-        padding: 8px;
-      }
-      .sub-category {
-        cursor: pointer;
-      }
-      .row {
-        display: flex;
-        margin-bottom: -14px;
-        pointer-events: none;
-        margin-top: 14px;
-      }
-      .title {
-        padding-left: 16px;
-        margin-top: -6px;
-        pointer-events: none;
-      }
-      .secondary {
-        padding-left: 40px;
-        color: var(--secondary-text-color);
-        pointer-events: none;
-      }
-      .value {
-        padding: 0px 8px;
-      }
-      .value-container {
-        padding: 0px 8px;
-        transition: all 0.5s ease-in-out;
-      }
-      .value-container:target {
-        height: 50px;
-      }
-      .value-number {
-        width: 100px;
-      }
-      ha-fab {
-        margin: 8px;
-      }
-      ha-switch {
-        padding: 16px 0;
-      }
-      .card-background {
-        background: var(--ha-card-background);
-        border-radius: var(--ha-card-border-radius);
-        padding: 8px;
-      }
-      .category {
-        background: #0000;
-      }
-      .ha-icon-large {
-        cursor: pointer;
-        margin: 0px 4px;
-      }
-    `}})})(),window.customCards=window.customCards||[],window.customCards.push({type:"bar-card",name:"Bar Card",preview:!1,description:"A customizable bar card."});const xt={en:{common:{version:"Version",invalid_configuration:"Invalid configuration",show_warning:"Show Warning",entity_not_available:"Entity not available"}},nb:{common:{version:"Versjon",invalid_configuration:"Ikke gyldig konfiguration",show_warning:"Vis advarsel"}}};function Et(t,e="",i=""){const n=t.split(".")[0],a=t.split(".")[1],o=(localStorage.getItem("selectedLanguage")||"en").replace(/['"]+/g,"").replace("-","_");let r;try{r=xt[o][n][a]}catch(t){r=xt.en[n][a]}return void 0===r&&(r=xt.en[n][a]),""!==e&&""!==i&&(r=r.replace(e,i)),r}const St=nt`
+    `;
+    }
+    _renderAnimation() {
+        const animation = (this._config.animation ?? {});
+        return b `
+      <ha-expansion-panel outlined .header=${'Animation'}>
+        <div class="panel-content">
+          ${this._renderToggle('Animate value changes', animation.state === 'on', (checked) => this._setNested('animation', 'state', checked ? 'on' : undefined))}
+          ${this._renderNumber('Animation speed (seconds)', animation.speed ?? 5, { min: 1 }, (v) => this._setNested('animation', 'speed', v))}
+        </div>
+      </ha-expansion-panel>
+    `;
+    }
+    _renderActions() {
+        const config = this._config;
+        const actions = [
+            ['tap_action', 'Tap action'],
+            ['hold_action', 'Hold action'],
+            ['double_tap_action', 'Double tap action'],
+        ];
+        return b `
+      <ha-expansion-panel outlined .header=${'Actions'}>
+        <div class="panel-content">
+          <p class="helper-text">Unset tap and hold actions open the entity's more-info dialog.</p>
+          ${actions.map(([key, label]) => b `
+              <ha-selector
+                .hass=${this.hass}
+                .required=${false}
+                .label=${label}
+                .value=${config[key]}
+                .selector=${{ ui_action: {} }}
+                @value-changed=${(ev) => this._set(key, ev.detail.value)}
+              ></ha-selector>
+            `)}
+        </div>
+      </ha-expansion-panel>
+    `;
+    }
+}
+BarCardEditor.styles = i$4 `
+    :host {
+      display: block;
+    }
+    .card-config {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    h3 {
+      margin: 0 0 12px 0;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--primary-text-color);
+    }
+    ha-selector {
+      display: block;
+      margin-bottom: 12px;
+    }
+    ha-expansion-panel {
+      display: block;
+      margin-bottom: 12px;
+    }
+    .panel-content {
+      padding: 12px 0;
+    }
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+    }
+    .toggle-row span {
+      font-size: 14px;
+      color: var(--primary-text-color);
+    }
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .button-row .toggle-row {
+      margin-right: auto;
+    }
+    .severity-row {
+      padding: 8px 0 12px 0;
+      border-bottom: 1px solid var(--divider-color);
+      margin-bottom: 8px;
+    }
+    .row-title {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--primary-text-color);
+      margin-bottom: 4px;
+    }
+    .severity-fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 110px), 1fr));
+      gap: 8px;
+    }
+    .row-field {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12px;
+      color: var(--secondary-text-color);
+      min-width: 0;
+    }
+    /* Border uses secondary text color for 3:1 against the background (A4) */
+    .row-input {
+      width: 100%;
+      box-sizing: border-box;
+      min-width: 0;
+      padding: 4px 8px;
+      font-size: 14px;
+      border: 1px solid var(--secondary-text-color, #727272);
+      border-radius: 4px;
+      background: var(--card-background-color, #fff);
+      color: var(--primary-text-color);
+    }
+    .row-input[aria-invalid='true'] {
+      border: 2px solid var(--error-color, #db4437);
+    }
+    /* Text stays primary color for 4.5:1; red only on the bar and icon (A5) */
+    .error-text {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--primary-text-color);
+      margin: 6px 0 0 0;
+      padding: 4px 8px;
+      border-left: 3px solid var(--error-color, #db4437);
+    }
+    .error-text:empty {
+      display: none;
+    }
+    .error-text ha-icon {
+      flex: 0 0 auto;
+      color: var(--error-color, #db4437);
+      --mdc-icon-size: 16px;
+    }
+    .color-field {
+      margin-bottom: 12px;
+    }
+    .color-field ha-selector {
+      margin-bottom: 0;
+    }
+    .helper-text {
+      font-size: 12px;
+      color: var(--secondary-text-color);
+      margin: 0 0 12px 0;
+    }
+    .info-text {
+      font-size: 13px;
+      color: var(--secondary-text-color);
+      font-style: italic;
+      margin: 8px 0;
+    }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  `;
+__decorate([
+    n({ attribute: false })
+], BarCardEditor.prototype, "hass", void 0);
+__decorate([
+    r()
+], BarCardEditor.prototype, "_config", void 0);
+if (!customElements.get('bar-card-editor')) {
+    customElements.define('bar-card-editor', BarCardEditor);
+}
+
+var common$1 = {
+	invalid_configuration: "Invalid configuration",
+	entity_not_available: "Entity not available",
+	no_entity: "No entity set"
+};
+var en = {
+	common: common$1
+};
+
+var common = {
+	invalid_configuration: "Ikke gyldig konfiguration"
+};
+var nb = {
+	common: common
+};
+
+const languages = { en, nb };
+// The user's HA language (hass.locale, then hass.language), falling back to English for a
+// language or a string that has no translation. The card used to read localStorage, which
+// HA no longer sets, so it always showed English.
+function localize(key, hass) {
+    const [section, name] = key.split('.');
+    const lang = (hass?.locale?.language ?? hass?.language ?? 'en').toLowerCase();
+    const strings = languages[lang] ?? languages[lang.split('-')[0]];
+    // Every key the card uses is in en.json.
+    return strings?.[section]?.[name] ?? en[section][name];
+}
+
+// A <style> element in the template rather than static styles: card-mod adds its own <style>
+// to the shadow root, and adopted static styles would come after it in the cascade and
+// override every card-mod rule of equal specificity.
+const styles = b `
   <style>
+    :host {
+      display: block;
+      height: 100%;
+    }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
     .warning {
       display: block;
       color: black;
@@ -783,6 +862,13 @@ const At=t=>(e,i)=>{void 0!==i?i.addInitializer((()=>{customElements.define(t,e)
       display: flex;
       flex-direction: column;
       height: 100%;
+      box-sizing: border-box;
+    }
+    /* Rows set in a sections view's Layout tab fix the slot height: the card fills it, and
+       bars that need more room are cut at the card's edge instead of drawing over the card
+       below (guide D7) */
+    ha-card.fill {
+      overflow: hidden;
     }
     bar-card-row {
       display: flex;
@@ -804,9 +890,18 @@ const At=t=>(e,i)=>{void 0!==i?i.addInitializer((()=>{customElements.define(t,e)
       margin-right: 0px;
     }
     bar-card-background {
-      cursor: pointer;
       flex-grow: 1;
       position: relative;
+    }
+    bar-card-background[role='button'] {
+      cursor: pointer;
+    }
+    bar-card-background:focus-visible {
+      outline: 2px solid var(--primary-text-color);
+      outline-offset: 2px;
+    }
+    bar-card-name {
+      overflow-wrap: anywhere;
     }
     bar-card-iconbar {
       color: var(--ha-icon-color);
@@ -939,9 +1034,6 @@ const At=t=>(e,i)=>{void 0!==i?i.addInitializer((()=>{customElements.define(t,e)
     .indicator-direction-up {
       margin: 4px;
     }
-    .indicator-show {
-      animation: bar-card-indicator-fade 2s forwards;
-    }
     @keyframes bar-card-indicator-fade-a {
       0% { opacity: 1; }
       100% { opacity: 0; }
@@ -1002,120 +1094,586 @@ const At=t=>(e,i)=>{void 0!==i?i.addInitializer((()=>{customElements.define(t,e)
       margin-top: auto;
     }
   </style>
-`
+`;
+
 /**
  * @license
  * Copyright 2017 Google LLC
  * SPDX-License-Identifier: BSD-3-Clause
- */,kt=6;class Ct{constructor(t){}get _$AU(){return this._$AM._$AU}_$AT(t,e,i){this._$Ct=t,this._$AM=e,this._$Ci=i}_$AS(t,e){return this.update(t,e)}update(t,e){return this.render(...e)}}const Ot="ontouchstart"in window||navigator.maxTouchPoints>0;class Tt extends HTMLElement{holdTime;timer;held;cooldownStart;cooldownEnd;dblClickTimeout;constructor(){super(),this.holdTime=500,this.timer=void 0,this.held=!1,this.cooldownStart=!1,this.cooldownEnd=!1}connectedCallback(){Object.assign(this.style,{position:"absolute",width:Ot?"100px":"50px",height:Ot?"100px":"50px",transform:"translate(-50%, -50%)",pointerEvents:"none"});["touchcancel","mouseout","mouseup","touchmove","mousewheel","wheel","scroll"].forEach((t=>{document.addEventListener(t,(()=>{clearTimeout(this.timer),this.stopAnimation(),this.timer=void 0}),{passive:!0})}))}bind(t,e){if(t.actionHandler)return;t.actionHandler=!0,t.addEventListener("contextmenu",(t=>{const e=t||window.event;e.preventDefault&&e.preventDefault(),e.stopPropagation&&e.stopPropagation(),e.cancelBubble=!0,e.returnValue=!1}));const i=t=>{if(this.cooldownStart)return;let e,i;this.held=!1,t.touches?(e=t.touches[0].pageX,i=t.touches[0].pageY):(e=t.pageX,i=t.pageY),this.timer=window.setTimeout((()=>{this.startAnimation(e,i),this.held=!0}),this.holdTime),this.cooldownStart=!0,window.setTimeout((()=>this.cooldownStart=!1),100)},n=i=>{this.cooldownEnd||["touchend","touchcancel"].includes(i.type)&&void 0===this.timer||(clearTimeout(this.timer),this.stopAnimation(),this.timer=void 0,this.held?d(t,"action",{action:"hold"}):e.hasDoubleClick?1===i.detail||"keyup"===i.type?this.dblClickTimeout=window.setTimeout((()=>{d(t,"action",{action:"tap"})}),250):(clearTimeout(this.dblClickTimeout),d(t,"action",{action:"double_tap"})):d(t,"action",{action:"tap"}),this.cooldownEnd=!0,window.setTimeout((()=>this.cooldownEnd=!1),100))};t.addEventListener("touchstart",i,{passive:!0}),t.addEventListener("touchend",n),t.addEventListener("touchcancel",n),t.addEventListener("keyup",(t=>{if(13===t.keyCode)return n(t)}));/iPhone OS 13_/.test(window.navigator.userAgent)||(t.addEventListener("mousedown",i,{passive:!0}),t.addEventListener("click",n))}startAnimation(t,e){Object.assign(this.style,{left:`${t}px`,top:`${e}px`,display:null})}stopAnimation(){this.style.display="none"}}customElements.define("action-handler-bar",Tt);const jt=(t,e)=>{const i=(()=>{const t=document.body;if(t.querySelector("action-handler-bar"))return t.querySelector("action-handler-bar");const e=document.createElement("action-handler-bar");return t.appendChild(e),e})();i&&i.bind(t,e)};const Nt=(t=>(...e)=>({_$litDirective$:t,values:e}))(class extends Ct{update(t,[e,i]){t.type===kt&&jt(t.element,i)}render(t,e){}});let Pt=(()=>{let o,r,s=[At("bar-card")],l=[],d=yt;return class extends d{static{r=this}static{const i="function"==typeof Symbol&&Symbol.metadata?Object.create(d[Symbol.metadata]??null):void 0;t(null,o={value:r},s,{kind:"class",name:r.name,metadata:i},null,l),r=o.value,i&&Object.defineProperty(r,Symbol.metadata,{enumerable:!0,configurable:!0,writable:!0,value:i}),e(r,l)}static async getConfigElement(){return document.createElement("bar-card-editor")}static getStubConfig(){return{}}_hass;_config;_configArray=[];_stateArray=[];_animationState=[];_indicatorToggle=[];_rowAmount=1;shouldUpdate(t){return a(this,t,!1)}setConfig(t){if(!t)throw new Error(Et("common.invalid_configuration"));this._config=i({animation:{state:"off",speed:5},color:"var(--bar-card-color, var(--primary-color))",columns:1,direction:"right",max:100,min:0,positions:{icon:"outside",indicator:"outside",name:"inside",minmax:"off",value:"inside"}},t),"horizontal"==this._config.stack&&(this._config.columns=this._config.entities.length),this._configArray=function(t){const e=[];if(t.entities){for(const n of t.entities)if("string"==typeof n){const a=i({},t);delete a.entities;const o=i(a,{entity:n});e.push(o)}else if("object"==typeof n){const a=i({},t);delete a.entities;const o=i(a,n);e.push(o)}}else e.push(t);return e}(this._config),this._rowAmount=this._configArray.length/this._config.columns}_showMoreInfo(t){this.dispatchEvent(new CustomEvent("hass-more-info",{bubbles:!0,composed:!0,detail:{entityId:t}}))}_handleAction(t){if(this._hass&&t.detail&&t.detail.action){const e=parseInt(t.target.dataset.configIndex||"0"),i=this._configArray[e]||this._config;!function(t,e,i,n){var a;"double_tap"===n&&i.double_tap_action?a=i.double_tap_action:"hold"===n&&i.hold_action?a=i.hold_action:"tap"===n&&i.tap_action&&(a=i.tap_action),m(t,e,i,a)}(t.target,this._hass,i,t.detail.action)}}render(){return this._config&&this._hass?nt`
+ */
+const t={ELEMENT:6},e=t=>(...e)=>({_$litDirective$:t,values:e});class i{constructor(t){}get _$AU(){return this._$AM._$AU}_$AT(t,e,i){this._$Ct=t,this._$AM=e,this._$Ci=i;}_$AS(t,e){return this.update(t,e)}update(t,e){return this.render(...e)}}
+
+const HOLD_MS = 500;
+const DOUBLE_TAP_MS = 250;
+/**
+ * Turns pointer and keyboard input on a bar into tap, hold and double_tap, fired as an
+ * `action` event with `detail.action`. Options are read when an event happens, so a config
+ * change (a double tap action added in the editor) applies without binding again.
+ *
+ * Keyboard: Enter or Space is a tap, Shift+Enter a hold (guide D4: an action reachable only
+ * by long-press needs a keyboard equivalent).
+ */
+function bindActionHandler(element, options) {
+    element._barActionOptions = options;
+    if (element._barActionBound)
+        return;
+    element._barActionBound = true;
+    let holdTimer;
+    let tapTimer;
+    let held = false;
+    let pressed = false;
+    const fire = (action) => {
+        element.dispatchEvent(new CustomEvent('action', { detail: { action }, bubbles: false, composed: false }));
+    };
+    const cancel = () => {
+        clearTimeout(holdTimer);
+        holdTimer = undefined;
+        pressed = false;
+    };
+    const release = () => {
+        const wasHeld = held;
+        cancel();
+        held = false;
+        if (wasHeld) {
+            fire('hold');
+        }
+        else if (element._barActionOptions?.hasDoubleClick) {
+            if (tapTimer !== undefined) {
+                clearTimeout(tapTimer);
+                tapTimer = undefined;
+                fire('double_tap');
+            }
+            else {
+                tapTimer = setTimeout(() => {
+                    tapTimer = undefined;
+                    fire('tap');
+                }, DOUBLE_TAP_MS);
+            }
+        }
+        else {
+            fire('tap');
+        }
+    };
+    element.addEventListener('pointerdown', (ev) => {
+        if (ev.button > 0)
+            return;
+        pressed = true;
+        held = false;
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => {
+            held = true;
+        }, HOLD_MS);
+    });
+    element.addEventListener('pointerup', () => {
+        if (pressed)
+            release();
+    });
+    // A scroll or a pointer leaving the bar is not a tap.
+    element.addEventListener('pointercancel', cancel);
+    element.addEventListener('pointerleave', cancel);
+    // A long press on touch screens opens the context menu; hold replaces it.
+    element.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    element.addEventListener('keydown', (ev) => {
+        const key = ev;
+        if (key.repeat || (key.key !== 'Enter' && key.key !== ' '))
+            return;
+        key.preventDefault();
+        fire(key.key === 'Enter' && key.shiftKey ? 'hold' : 'tap');
+    });
+}
+class ActionHandlerDirective extends i {
+    constructor(partInfo) {
+        super(partInfo);
+        if (partInfo.type !== t.ELEMENT) {
+            throw new Error('actionHandler must be used on an element');
+        }
+    }
+    update(part, [options]) {
+        bindActionHandler(part.element, options);
+        return E;
+    }
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    render(_options) {
+        return E;
+    }
+}
+const actionHandler = e(ActionHandlerDirective);
+
+const DEFAULTS = {
+    animation: { state: 'off', speed: 5 },
+    color: 'var(--bar-card-color, var(--primary-color))',
+    columns: 1,
+    direction: 'right',
+    max: 100,
+    min: 0,
+    positions: { icon: 'outside', indicator: 'outside', name: 'inside', minmax: 'off', value: 'inside' },
+};
+// States that mean "no reading": an empty bar, never a full one.
+const NO_READING = new Set(['unavailable', 'unknown']);
+const REVERSE_DIRECTIONS = new Set(['right-reverse', 'left-reverse', 'up-reverse', 'down-reverse']);
+// An unset tap or hold action still does something: HA opens more-info.
+const isActive = (action) => (action?.action ?? 'more-info') !== 'none';
+function percentOf(value, min, max, direction) {
+    const pct = Math.min(100, Math.max(0, (100 * (value - min)) / (max - min)));
+    return REVERSE_DIRECTIONS.has(direction) ? 100 - pct : pct;
+}
+/** The last severity section that matches: text sections by the raw state, the others by range. */
+function severitySection(sections, raw, value) {
+    if (!Array.isArray(sections))
+        return undefined;
+    let match;
+    for (const section of sections) {
+        if (section.text !== undefined && section.text !== null) {
+            if (String(section.text) === raw)
+                match = section;
+        }
+        else if (!Number.isNaN(value) && value >= toNumber(section.from) && value <= toNumber(section.to)) {
+            match = section;
+        }
+    }
+    return match;
+}
+/** Work out one bar. Returns undefined when the entity is missing from hass.states. */
+function computeBar(hass, config) {
+    const stateObj = config.entity ? hass.states[config.entity] : undefined;
+    if (!stateObj)
+        return undefined;
+    const attrValue = config.attribute ? stateObj.attributes[config.attribute] : stateObj.state;
+    // A missing attribute is no reading, not a full bar.
+    const raw = attrValue === undefined || attrValue === null ? 'unknown' : String(attrValue);
+    let value = toNumber(attrValue);
+    let max = resolveNumber(hass, config.max);
+    let min = resolveNumber(hass, config.min);
+    if (Number.isNaN(max))
+        max = 0;
+    if (Number.isNaN(min))
+        min = 0;
+    // Keep max above min; a max entity that is unavailable resolves to 0.
+    if (max <= min) {
+        if (max === 0 && min === 0)
+            max = 100;
+        else
+            max = min + Math.max(1, Math.abs(min) * 0.1);
+    }
+    if (config.limit_value && !Number.isNaN(value)) {
+        value = Math.min(Math.max(value, min), max);
+    }
+    // Decimal places: the card's `decimal`, else the entity's display precision (state only).
+    const precision = toPrecision(config.decimal)
+        ?? (config.attribute ? undefined : toPrecision(hass.entities?.[config.entity]?.display_precision));
+    let display;
+    if (Number.isNaN(value)) {
+        display = config.attribute
+            ? hass.formatEntityAttributeValue?.(stateObj, config.attribute, attrValue) ?? raw
+            : hass.formatEntityState?.(stateObj) ?? raw;
+    }
+    else if (config.complementary) {
+        const shown = max - value;
+        // Without a precision, round to the inputs' own decimals so 1 - 0.9 shows 0.1, not 0.09999999999999998.
+        display = shown.toFixed(precision ?? Math.max(decimalsOf(attrValue), decimalsOf(max)));
+    }
+    else if (precision !== undefined) {
+        display = value.toFixed(precision);
+    }
+    else {
+        // Unrounded: the value as the entity reports it ("42.50" stays "42.50"), or as clamped.
+        display = value === toNumber(attrValue) ? raw : String(value);
+    }
+    // Severity and the trend indicator follow the value as shown, before complementary.
+    const shownValue = precision !== undefined && !Number.isNaN(value) ? Number(value.toFixed(precision)) : value;
+    const section = severitySection(config.severity, raw, shownValue);
+    let color;
+    if (section?.color)
+        color = section.color;
+    else if (raw === 'unavailable')
+        color = `var(--bar-card-disabled-color, ${config.color})`;
+    else
+        color = config.color;
+    const unit = Number.isNaN(value)
+        ? ''
+        : config.unit_of_measurement ?? (config.attribute ? '' : String(stateObj.attributes.unit_of_measurement ?? ''));
+    let percent;
+    if (!Number.isNaN(value))
+        percent = percentOf(value, min, max, config.direction);
+    else
+        percent = NO_READING.has(raw) ? 0 : 100;
+    const target = resolveNumber(hass, config.target);
+    return {
+        config,
+        stateObj,
+        raw,
+        value: shownValue,
+        display,
+        unit,
+        name: config.name ?? String(stateObj.attributes.friendly_name ?? config.entity),
+        icon: section?.icon || config.icon || undefined,
+        color,
+        min,
+        max,
+        percent,
+        targetPercent: Number.isNaN(target) ? undefined : percentOf(target, min, max, config.direction),
+        hidden: section?.hide === true,
+    };
+}
+/** The first sensor with a numeric state, for a new card added from the card picker. */
+function stubEntity(hass) {
+    if (!hass)
+        return '';
+    const ids = Object.keys(hass.states).filter((id) => id.startsWith('sensor.'));
+    return ids.find((id) => !Number.isNaN(toNumber(hass.states[id].state))) ?? ids[0] ?? '';
+}
+class BarCard extends i$1 {
+    constructor() {
+        super(...arguments);
+        this._configArray = [];
+        this._indicators = new Map();
+    }
+    static async getConfigElement() {
+        return document.createElement('bar-card-editor');
+    }
+    static getStubConfig(hass) {
+        return { entity: stubEntity(hass) };
+    }
+    setConfig(config) {
+        if (!config || typeof config !== 'object' || (config.entities !== undefined && !Array.isArray(config.entities))) {
+            throw new Error(localize('common.invalid_configuration', this.hass));
+        }
+        const merged = mergeDeep(DEFAULTS, config);
+        // stack: horizontal puts every bar on one row.
+        if (merged.stack === 'horizontal' && Array.isArray(merged.entities))
+            merged.columns = merged.entities.length;
+        this._config = merged;
+        this._configArray = createConfigArray(merged);
+    }
+    // Repaint only when one of the entities a bar reads changed (or the config, layout or
+    // language). The max, min and target entities count too: a bar scaled by an entity
+    // stayed stale when only that entity changed.
+    shouldUpdate(changedProps) {
+        if (!this._config)
+            return false;
+        if ([...changedProps.keys()].some((key) => key !== 'hass'))
+            return true;
+        const oldHass = changedProps.get('hass');
+        if (!oldHass || !this.hass)
+            return true;
+        if (oldHass.locale?.language !== this.hass.locale?.language)
+            return true;
+        return this._configArray.some((config) => referencedEntities(config).some((id) => oldHass.states[id] !== this.hass.states[id]));
+    }
+    _columns() {
+        const columns = Math.floor(toNumber(this._config?.columns));
+        return columns >= 1 ? columns : 1;
+    }
+    // Indicator text and animation class for a bar, updated only when its value changes, so
+    // a repaint for another bar does not cut its fade short.
+    _indicator(key, value) {
+        const memory = this._indicators.get(key) ?? { value: NaN, text: '', toggle: false, animation: '' };
+        if (Number.isNaN(value)) {
+            memory.text = '';
+        }
+        else if (!Number.isNaN(memory.value) && value !== memory.value) {
+            const up = value > memory.value;
+            memory.text = up ? '▲' : '▼';
+            memory.animation = up ? 'increase' : 'decrease';
+            memory.toggle = !memory.toggle;
+        }
+        memory.value = value;
+        this._indicators.set(key, memory);
+        return memory;
+    }
+    _fireAction(config, action) {
+        const actionConfig = { entity: config.entity };
+        for (const key of ['tap_action', 'hold_action', 'double_tap_action']) {
+            if (config[key])
+                actionConfig[key] = config[key];
+        }
+        // HA's own action handling (HA 2023.7+): every action type, confirmations and defaults
+        // (tap and hold open more-info) behave as on HA's own cards.
+        fireEvent(this, 'hass-action', { config: actionConfig, action });
+    }
+    render() {
+        if (!this._config || !this.hass)
+            return A;
+        const config = this._config;
+        const fill = this.layout === 'grid' && config.grid_options?.rows !== undefined && config.grid_options.rows !== 'auto';
+        return b `
       <ha-card
-        .header=${this._config.title?this._config.title:null}
-        style="${this._config.entity_row?"background: #0000; box-shadow: none;":""}"
+        class=${fill ? 'fill' : ''}
+        .header=${config.title ? config.title : undefined}
+        style="${config.entity_row ? 'background: #0000; box-shadow: none;' : ''}"
       >
         <div
           id="states"
           class="card-content"
-          style="${this._config.entity_row?"padding: 0px;":""} ${"up"==this._config.direction?"":"flex-grow: 0;"}"
+          style="${config.entity_row ? 'padding: 0px;' : ''} ${config.direction == 'up' ? '' : 'flex-grow: 0;'}"
         >
-          ${this._createBarArray()}
+          ${this._renderRows()}
         </div>
       </ha-card>
-      ${St}
-    `:nt``}_createBarArray(){const t=[];for(let e=0;e<this._configArray.length;e++)(t.length+1)*this._config.columns==e&&t.push(this._config.columns),this._configArray.length==e+1&&t.push(this._configArray.length-t.length*this._config.columns);const e=[];for(let i=0;i<t.length;i++){const a=[];for(let e=0;e<t[i];e++){const t=i*this._config.columns+e,o=this._configArray[t],r=this._hass.states[o.entity];if(!r){a.push(nt`
-            <div class="warning" style="margin-bottom: 8px;">
-              ${Et("common.entity_not_available")}: ${o.entity}
-            </div>
-          `);continue}let s;if(s=o.attribute?r.attributes[o.attribute]:r.state,o.severity&&this._computeSeverityVisibility(s,t))continue;let l=n(this._hass,o.max),d=n(this._hass,o.min);l<=d&&(0===l&&0===d?(d=0,l=100):l=d+Math.max(1,.1*Math.abs(d))),o.limit_value&&(s=Math.min(s,l),s=Math.max(s,d)),isNaN(Number(s))||(0==o.decimal?s=Number(s).toFixed(0):o.decimal&&(s=Number(s).toFixed(o.decimal)));const h=Math.round(2*this._getLineHeightPx()),p=o.height??h;let g,m,f,v="stretch",b="0px 0px 0px 13px",$="right",_="row",y="left",w="height: 100%; width: 2px;";switch(o.direction){case"right":$="right",y="left";break;case"up":b="0px",$="top",_="column-reverse",y="bottom",w="height: 2px; width: 100%;"}switch(f=this._computeSeverityIcon(s,t)?this._computeSeverityIcon(s,t):o.icon?o.icon:r.attributes.icon?r.attributes.icon:u(c(o.entity),s),o.positions.icon){case"outside":g=nt`
-              <bar-card-iconbar>
-                <ha-icon icon="${f}"></ha-icon>
-              </bar-card-iconbar>
-            `;break;case"inside":m=nt`
-              <bar-card-iconbar>
-                <ha-icon icon="${f}"></ha-icon>
-              </bar-card-iconbar>
-            `,b="0px";break;case"off":b="0px"}const A=o.name?o.name:r.attributes.friendly_name;let x,E,S,k,C,O,T;switch(o.positions.name){case"outside":x=nt`
-              <bar-card-name
-                class="${o.entity_row?"name-outside":""}"
-                style="${"up"==o.direction?"":o.width?`width: calc(100% - ${o.width});`:""}"
-                >${A}</bar-card-name
-              >
-            `,b="0px";break;case"inside":E=nt`
-              <bar-card-name>${A}</bar-card-name>
-            `}switch(S=isNaN(Number(s))?"":o.unit_of_measurement?o.unit_of_measurement:r.attributes.unit_of_measurement,o.positions.minmax){case"outside":k=nt`
-              <bar-card-min>${l}${S}</bar-card-min>
-              <bar-card-divider>/</bar-card-divider>
-              <bar-card-max>${l}${S}</bar-card-max>
-            `;break;case"inside":C=nt`
-              <bar-card-min class="${"up"==o.direction?"min-direction-up":"min-direction-right"}"
-                >${d}${S}</bar-card-min
-              >
-              <bar-card-divider>/</bar-card-divider>
-              <bar-card-max> ${l}${S}</bar-card-max>
-            `}switch(o.positions.value){case"outside":O=nt`
-              <bar-card-value class="${"up"==o.direction?"value-direction-up":"value-direction-right"}"
-                >${o.complementary?l-s:s} ${S}</bar-card-value
-              >
-            `;break;case"inside":T=nt`
-              <bar-card-value
-                class="${"inside"==o.positions.minmax?"":"up"==o.direction?"value-direction-up":"value-direction-right"}"
-                >${o.complementary?l-s:s} ${S}</bar-card-value
-              >
-            `;break;case"off":b="0px"}let j="";s>this._stateArray[t]?(j="▲","up"==o.direction?this._animationState[t]="animation-increase-vertical":this._animationState[t]="animation-increase"):s<this._stateArray[t]?(j="▼","up"==o.direction?this._animationState[t]="animation-decrease-vertical":this._animationState[t]="animation-decrease"):this._animationState[t]=this._animationState[t],isNaN(Number(s))&&(j="");const N=this._computeBarColor(s,t);let P,U;const M=this._indicatorToggle[t]?"bar-card-indicator-fade-a":"bar-card-indicator-fade-b",H=j?`opacity:1; animation: ${M} 2s forwards;`:"";switch(o.positions.indicator){case"outside":P=nt`
-              <bar-card-indicator
-                class="${"up"==o.direction?"":"indicator-direction-right"}"
-                style="--bar-color: ${N}; ${H}"
-                >${j}</bar-card-indicator
-              >
-            `;break;case"inside":U=nt`
-              <bar-card-indicator style="--bar-color: ${N}; ${H}">${j}</bar-card-indicator>
-            `}const I=this._computePercent(s,t,l,d),z=this._computePercent(o.target,t,l,d);let D=I,R=this._computePercent(o.target,t,l,d);R<D&&(D=R,R=I);let L="";o.width&&(v="center",L=`width: ${o.width}`);const V=this._animationState[t];let B="right",F=100*I,W="animationbar-horizontal";"animation-increase-vertical"!=V&&"animation-decrease-vertical"!=V||(B="bottom",W="animationbar-vertical",F=100*(100-I)),a.push(nt`
-          <bar-card-card
-            style="flex-direction: ${_}; align-items: ${v};"
+      ${styles}
+    `;
+    }
+    _renderRows() {
+        const columns = this._columns();
+        const rows = [];
+        this._configArray.forEach((config, index) => {
+            const rowIndex = Math.floor(index / columns);
+            rows[rowIndex] ?? (rows[rowIndex] = []);
+            const bar = this._renderBar(config, index);
+            if (bar)
+                rows[rowIndex].push(bar);
+        });
+        return rows.map((row) => b `<bar-card-row style="flex-direction: row;">${row}</bar-card-row>`);
+    }
+    _renderBar(config, index) {
+        const hass = this.hass;
+        if (!config.entity) {
+            return b `<div class="warning" style="margin-bottom: 8px;">${localize('common.no_entity', hass)}</div>`;
+        }
+        const bar = computeBar(hass, config);
+        if (!bar) {
+            return b `
+        <div class="warning" style="margin-bottom: 8px;">
+          ${localize('common.entity_not_available', hass)}: ${config.entity}
+        </div>
+      `;
+        }
+        if (bar.hidden)
+            return undefined;
+        const up = config.direction == 'up';
+        const positions = config.positions;
+        const indicator = this._indicator(`${index}:${config.entity}`, bar.value);
+        // Pixel height: the configured height, else two lines of text.
+        const barHeight = config.height ?? Math.round(this._lineHeightPx() * 2);
+        let alignItems = 'stretch';
+        let backgroundMargin = up ? '0px' : '0px 0px 0px 13px';
+        const barDirection = up ? 'top' : 'right';
+        const flexDirection = up ? 'column-reverse' : 'row';
+        const markerDirection = up ? 'bottom' : 'left';
+        const markerStyle = up ? 'height: 2px; width: 100%;' : 'height: 100%; width: 2px;';
+        const iconTemplate = b `
+      <bar-card-iconbar>
+        ${bar.icon
+            ? b `<ha-icon icon="${bar.icon}" aria-hidden="true"></ha-icon>`
+            : b `<ha-state-icon .hass=${hass} .stateObj=${bar.stateObj} aria-hidden="true"></ha-state-icon>`}
+      </bar-card-iconbar>
+    `;
+        let iconOutside;
+        let iconInside;
+        switch (positions.icon) {
+            case 'outside':
+                iconOutside = iconTemplate;
+                break;
+            case 'inside':
+                iconInside = iconTemplate;
+                backgroundMargin = '0px';
+                break;
+            case 'off':
+                backgroundMargin = '0px';
+                break;
+        }
+        let nameOutside;
+        let nameInside;
+        switch (positions.name) {
+            case 'outside':
+                nameOutside = b `
+          <bar-card-name
+            class="${config.entity_row ? 'name-outside' : ''}"
+            style="${up ? '' : config.width ? `width: calc(100% - ${config.width});` : ''}"
+            >${bar.name}</bar-card-name
           >
-            ${g} ${P} ${x}
-            <bar-card-background
-              style="margin: ${b}; height: ${p}${"number"==typeof p?"px":""}; ${L}"
-              data-config-index="${t}"
-              ${Nt(this,{hasDoubleClick:void 0!==o.double_tap_action})}
-              @action=${this._handleAction}
-            >
-              <bar-card-backgroundbar style="--bar-color: ${N};"></bar-card-backgroundbar>
-              ${"on"===o.animation.state?nt`
-                    <bar-card-animationbar
-                      style="animation: ${V} ${o.animation.speed}s infinite ease-out;
-                             --bar-percent: ${F}%;
-                             --bar-color: ${N};
-                             --animation-direction: ${B};"
-                      class="${W}"
-                    ></bar-card-animationbar>
-                  `:""}
-              <bar-card-currentbar
-                style="--bar-color: ${N};
-                       --bar-percent: ${I}%;
-                       --bar-direction: ${$}"
-              ></bar-card-currentbar>
-              ${o.target?nt`
-                    <bar-card-targetbar
-                      style="--bar-color: ${N};
-                             --bar-percent: ${D}%;
-                             --bar-target-percent: ${R}%;
-                             --bar-direction: ${$};"
-                    ></bar-card-targetbar>
-                    <bar-card-markerbar
-                      style="--bar-color: ${N};
-                             --bar-target-percent: ${z}%;
-                             ${y}: calc(${z}% - 1px);
-                             ${w}"
-                    ></bar-card-markerbar>
-                  `:""}
-              <bar-card-contentbar
-                class="${"up"===o.direction?"contentbar-direction-up":"contentbar-direction-right"}"
-              >
-                ${m} ${U} ${E} ${C} ${T}
-              </bar-card-contentbar>
-            </bar-card-background>
-            ${k} ${O}
-          </bar-card-card>
-        `),s!==this._stateArray[t]&&(this._stateArray[t]=s),this._indicatorToggle[t]=!this._indicatorToggle[t]}e.push(a)}let i="column";(this._config.columns||this._config.stack)&&(i="row");const a=[];for(const t of e)a.push(nt`
-        <bar-card-row style="flex-direction: ${i};">${t}</bar-card-row>
-      `);return a}_computeBarColor(t,e){const i=this._configArray[e];let n;return n=i.severity?this._computeSeverityColor(t,e):"unavailable"==t?`var(--bar-card-disabled-color, ${i.color})`:i.color,n}_computeSeverityColor(t,e){const i=this._configArray[e],n=Number(t),a=i.severity;let o;return isNaN(n)?a.forEach((e=>{t==e.text&&(o=e.color)})):a.forEach((t=>{n>=t.from&&n<=t.to&&(o=t.color)})),null==o&&(o=i.color),o}_computeSeverityVisibility(t,e){const i=this._configArray[e],n=Number(t),a=i.severity;let o=!1;return isNaN(n)?a.forEach((e=>{t==e.text&&(o=e.hide)})):a.forEach((t=>{n>=t.from&&n<=t.to&&(o=t.hide)})),o}_computeSeverityIcon(t,e){const i=this._configArray[e],n=Number(t),a=i.severity;let o=!1;return!!a&&(isNaN(n)?a.forEach((e=>{t==e.text&&(o=e.icon)})):a.forEach((t=>{n>=t.from&&n<=t.to&&(o=t.icon)})),o)}_computePercent(t,e,i,n){const a=this._configArray[e],o=Number(t);if("unavailable"==t)return 0;if(isNaN(o))return 100;if(i===n)return o>=i?100:0;switch(a.direction){case"right-reverse":case"left-reverse":case"up-reverse":case"down-reverse":return 100-100*(o-n)/(i-n);default:return 100*(o-n)/(i-n)}}_getLineHeightPx(){try{const t=getComputedStyle(document.body),e=parseFloat(t.lineHeight);if(!isNaN(e)&&isFinite(e))return e;const i=parseFloat(t.fontSize)||14,n=parseFloat(t.getPropertyValue("--ha-line-height-normal"));if(!isNaN(n)&&isFinite(n))return i*n}catch{}return 20}getCardSize(){if(this._config.height){const t=this._config.height.toString();return Math.trunc(Number(t.replace("px",""))/50*this._rowAmount)+1}return this._rowAmount+1}set hass(t){const e=this._hass;this._hass=t,this.requestUpdate("hass",e)}get hass(){return this._hass}},r})();export{Pt as BarCard};
+        `;
+                backgroundMargin = '0px';
+                break;
+            case 'inside':
+                nameInside = b `<bar-card-name>${bar.name}</bar-card-name>`;
+                break;
+        }
+        const unit = bar.unit;
+        let minMaxOutside;
+        let minMaxInside;
+        switch (positions.minmax) {
+            case 'outside':
+                minMaxOutside = b `
+          <bar-card-min>${bar.min}${unit}</bar-card-min>
+          <bar-card-divider>/</bar-card-divider>
+          <bar-card-max>${bar.max}${unit}</bar-card-max>
+        `;
+                break;
+            case 'inside':
+                minMaxInside = b `
+          <bar-card-min class="${up ? 'min-direction-up' : 'min-direction-right'}">${bar.min}${unit}</bar-card-min>
+          <bar-card-divider>/</bar-card-divider>
+          <bar-card-max>${bar.max}${unit}</bar-card-max>
+        `;
+                break;
+        }
+        const valueText = unit ? `${bar.display} ${unit}` : bar.display;
+        let valueOutside;
+        let valueInside;
+        switch (positions.value) {
+            case 'outside':
+                valueOutside = b `
+          <bar-card-value class="${up ? 'value-direction-up' : 'value-direction-right'}">${valueText}</bar-card-value>
+        `;
+                break;
+            case 'inside':
+                valueInside = b `
+          <bar-card-value
+            class="${positions.minmax == 'inside' ? '' : up ? 'value-direction-up' : 'value-direction-right'}"
+            >${valueText}</bar-card-value
+          >
+        `;
+                break;
+            case 'off':
+                backgroundMargin = '0px';
+                break;
+        }
+        const fadeName = indicator.toggle ? 'bar-card-indicator-fade-a' : 'bar-card-indicator-fade-b';
+        const indicatorStyleFade = indicator.text ? `opacity:1; animation: ${fadeName} 2s forwards;` : '';
+        let indicatorOutside;
+        let indicatorInside;
+        switch (positions.indicator) {
+            case 'outside':
+                indicatorOutside = b `
+          <bar-card-indicator
+            aria-hidden="true"
+            class="${up ? '' : 'indicator-direction-right'}"
+            style="--bar-color: ${bar.color}; ${indicatorStyleFade}"
+            >${indicator.text}</bar-card-indicator
+          >
+        `;
+                break;
+            case 'inside':
+                indicatorInside = b `
+          <bar-card-indicator aria-hidden="true" style="--bar-color: ${bar.color}; ${indicatorStyleFade}"
+            >${indicator.text}</bar-card-indicator
+          >
+        `;
+                break;
+        }
+        let targetStart = bar.percent;
+        let targetEnd = bar.targetPercent ?? bar.percent;
+        if (targetEnd < targetStart)
+            [targetStart, targetEnd] = [targetEnd, targetStart];
+        let barWidth = '';
+        if (config.width) {
+            alignItems = 'center';
+            barWidth = `width: ${config.width}`;
+        }
+        // The background-size animation draws 1% of a gradient image, so its size is percent x 100.
+        const animation = indicator.animation ? `animation-${indicator.animation}${up ? '-vertical' : ''}` : '';
+        const animationDirection = up ? 'bottom' : 'right';
+        const animationClass = up ? 'animationbar-vertical' : 'animationbar-horizontal';
+        const animationPercent = up ? (100 - bar.percent) * 100 : bar.percent * 100;
+        // Keyboard and screen readers: the bar is a button when it has an action (tap and hold
+        // open more-info unless set to none), and its name says what it shows (guide D4, D5).
+        const interactive = isActive(config.tap_action) || isActive(config.hold_action)
+            || (config.double_tap_action !== undefined && isActive(config.double_tap_action));
+        const label = `${bar.name}: ${valueText}`;
+        return b `
+      <bar-card-card style="flex-direction: ${flexDirection}; align-items: ${alignItems};">
+        ${iconOutside} ${indicatorOutside} ${nameOutside}
+        <bar-card-background
+          style="margin: ${backgroundMargin}; height: ${barHeight}${typeof barHeight === 'number' ? 'px' : ''}; ${barWidth}"
+          role=${interactive ? 'button' : 'img'}
+          tabindex=${interactive ? '0' : A}
+          aria-label=${label}
+          aria-keyshortcuts=${interactive && config.hold_action ? 'Shift+Enter' : A}
+          ${actionHandler({ hasDoubleClick: config.double_tap_action !== undefined })}
+          @action=${(ev) => this._fireAction(config, ev.detail.action)}
+        >
+          <bar-card-backgroundbar style="--bar-color: ${bar.color};"></bar-card-backgroundbar>
+          ${config.animation?.state === 'on'
+            ? b `
+                <bar-card-animationbar
+                  style="animation: ${animation} ${config.animation.speed}s infinite ease-out;
+                         --bar-percent: ${animationPercent}%;
+                         --bar-color: ${bar.color};
+                         --animation-direction: ${animationDirection};"
+                  class="${animationClass}"
+                ></bar-card-animationbar>
+              `
+            : ''}
+          <bar-card-currentbar
+            style="--bar-color: ${bar.color}; --bar-percent: ${bar.percent}%; --bar-direction: ${barDirection}"
+          ></bar-card-currentbar>
+          ${bar.targetPercent !== undefined
+            ? b `
+                <bar-card-targetbar
+                  style="--bar-color: ${bar.color};
+                         --bar-percent: ${targetStart}%;
+                         --bar-target-percent: ${targetEnd}%;
+                         --bar-direction: ${barDirection};"
+                ></bar-card-targetbar>
+                <bar-card-markerbar
+                  style="--bar-color: ${bar.color};
+                         --bar-target-percent: ${bar.targetPercent}%;
+                         ${markerDirection}: calc(${bar.targetPercent}% - 1px);
+                         ${markerStyle}"
+                ></bar-card-markerbar>
+              `
+            : ''}
+          <bar-card-contentbar class="${up ? 'contentbar-direction-up' : 'contentbar-direction-right'}">
+            ${iconInside} ${indicatorInside} ${nameInside} ${minMaxInside} ${valueInside}
+          </bar-card-contentbar>
+        </bar-card-background>
+        ${minMaxOutside} ${valueOutside}
+      </bar-card-card>
+    `;
+    }
+    // The page's line height in pixels; never throws or returns NaN.
+    _lineHeightPx() {
+        try {
+            const style = getComputedStyle(document.body);
+            const px = parseFloat(style.lineHeight);
+            if (Number.isFinite(px))
+                return px;
+            const font = parseFloat(style.fontSize) || 14;
+            const mult = parseFloat(style.getPropertyValue('--ha-line-height-normal'));
+            if (Number.isFinite(mult))
+                return font * mult;
+        }
+        catch {
+            // Fall through to the fixed default.
+        }
+        return 20;
+    }
+    // Masonry view height in 50px units. A height that is not in pixels ("3em") gave NaN.
+    getCardSize() {
+        const rows = this._configArray.length / this._columns();
+        const height = parseFloat(String(this._config?.height ?? ''));
+        if (Number.isFinite(height) && height > 0)
+            return Math.trunc((height / 50) * rows) + 1;
+        return Math.ceil(rows) + 1;
+    }
+    // Sections view: as tall as its bars, unless rows are set in the Layout tab.
+    getGridOptions() {
+        return { columns: 12, rows: 'auto', min_columns: 3 };
+    }
+}
+__decorate([
+    n({ attribute: false })
+], BarCard.prototype, "hass", void 0);
+__decorate([
+    n({ attribute: false })
+], BarCard.prototype, "layout", void 0);
+__decorate([
+    r()
+], BarCard.prototype, "_config", void 0);
+// Guarded so a second copy of the file (HACS and /local both registered) does not throw.
+if (!customElements.get('bar-card')) {
+    customElements.define('bar-card', BarCard);
+    console.info(`%c BAR-CARD %c ${CARD_VERSION} `, 'color: white; background: #555; font-weight: 700;', 'color: white; background: #1e88e5;');
+    const win = window;
+    win.customCards = win.customCards ?? [];
+    win.customCards.push({
+        type: 'bar-card',
+        name: 'Bar Card',
+        description: 'Shows entity values as horizontal or vertical bars.',
+        preview: true,
+        documentationURL: 'https://github.com/spacerokk/bar-card',
+    });
+}
+
+export { BarCard, bindActionHandler, computeBar, severitySection, stubEntity };
