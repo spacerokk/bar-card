@@ -239,13 +239,22 @@ export class BarCardEditor extends LitElement {
     `;
   }
 
-  // Min, max and target take a number or an entity id.
-  private _renderRange(values: { min?: unknown; max?: unknown; target?: unknown }, onChange: (key: string, value: unknown) => void): TemplateResult {
+  // Min, max, target and origin take a number or an entity id.
+  private _renderRange(
+    values: { min?: unknown; max?: unknown; target?: unknown; origin?: unknown },
+    onChange: (key: string, value: unknown) => void,
+  ): TemplateResult {
     const helper = 'A number, or an entity whose state is a number.';
     return html`
       ${this._renderText('Minimum', values.min, (v) => onChange('min', numberOrEntity(v)), helper)}
       ${this._renderText('Maximum', values.max, (v) => onChange('max', numberOrEntity(v)), helper)}
       ${this._renderText('Target', values.target, (v) => onChange('target', numberOrEntity(v)), `${helper} Adds a target marker.`)}
+      ${this._renderText(
+        'Zero point',
+        values.origin,
+        (v) => onChange('origin', numberOrEntity(v)),
+        `${helper} The bar fills from here to the value, so values below it fill the other way. Blank fills from the minimum.`,
+      )}
     `;
   }
 
@@ -379,6 +388,7 @@ export class BarCardEditor extends LitElement {
         ${this._renderColorField('Color', config.color, (v) => this._set('color', v), 'Blank uses the theme color.')}
         ${this._renderText('Height', config.height, (v) => this._set('height', lengthValue(v)), 'Bar height: a number of pixels or a CSS length (40px). Blank fits two lines of text.')}
         ${this._renderText('Width', config.width, (v) => this._set('width', v), 'Bar width as a CSS length (70%). Blank fills the row.')}
+        ${this._renderText('Corner radius', config.border_radius, (v) => this._set('border_radius', lengthValue(v)), 'A number of pixels or a CSS length (8px). Blank uses the theme.')}
         ${this._renderSelect(
           'Direction',
           config.direction ?? 'right',

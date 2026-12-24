@@ -127,12 +127,12 @@ function resolveNumber(hass, value) {
     }
     return NaN;
 }
-/** Entity ids a bar reads: its entity plus any min, max or target given as an entity. */
+/** Entity ids a bar reads: its entity plus any min, max, target or origin given as an entity. */
 function referencedEntities(config) {
     const ids = [];
     if (typeof config.entity === 'string' && config.entity)
         ids.push(config.entity);
-    for (const value of [config.min, config.max, config.target]) {
+    for (const value of [config.min, config.max, config.target, config.origin]) {
         if (typeof value === 'string' && Number.isNaN(toNumber(value)) && value.includes('.'))
             ids.push(value);
     }
@@ -408,13 +408,14 @@ class BarCardEditor extends i$1 {
       </div>
     `;
     }
-    // Min, max and target take a number or an entity id.
+    // Min, max, target and origin take a number or an entity id.
     _renderRange(values, onChange) {
         const helper = 'A number, or an entity whose state is a number.';
         return b `
       ${this._renderText('Minimum', values.min, (v) => onChange('min', numberOrEntity(v)), helper)}
       ${this._renderText('Maximum', values.max, (v) => onChange('max', numberOrEntity(v)), helper)}
       ${this._renderText('Target', values.target, (v) => onChange('target', numberOrEntity(v)), `${helper} Adds a target marker.`)}
+      ${this._renderText('Zero point', values.origin, (v) => onChange('origin', numberOrEntity(v)), `${helper} The bar fills from here to the value, so values below it fill the other way. Blank fills from the minimum.`)}
     `;
     }
     render() {
@@ -544,6 +545,7 @@ class BarCardEditor extends i$1 {
         ${this._renderColorField('Color', config.color, (v) => this._set('color', v), 'Blank uses the theme color.')}
         ${this._renderText('Height', config.height, (v) => this._set('height', lengthValue(v)), 'Bar height: a number of pixels or a CSS length (40px). Blank fits two lines of text.')}
         ${this._renderText('Width', config.width, (v) => this._set('width', v), 'Bar width as a CSS length (70%). Blank fills the row.')}
+        ${this._renderText('Corner radius', config.border_radius, (v) => this._set('border_radius', lengthValue(v)), 'A number of pixels or a CSS length (8px). Blank uses the theme.')}
         ${this._renderSelect('Direction', config.direction ?? 'right', [
             { value: 'right', label: 'Right (horizontal bar)' },
             { value: 'up', label: 'Up (vertical bar)' },
@@ -995,12 +997,19 @@ const styles = b `
       filter: brightness(0.5);
       opacity: 0.25;
     }
+    /* The fill is the bar color clipped to --bar-start-percent .. --bar-percent, with the
+       bar's corner radius on both ends of the fill (issue #15). The 0px fallback matters: an
+       undefined radius would make the whole clip-path invalid and show a full bar. */
     bar-card-currentbar {
-      background: linear-gradient(
-        to var(--bar-direction),
-        var(--bar-color) var(--bar-percent),
-        #0000 var(--bar-percent),
-        #0000 var(--bar-percent)
+      --bar-card-fill-radius: var(--bar-card-border-radius, var(--ha-card-border-radius, 0px));
+      background: var(--bar-color);
+      clip-path: inset(
+        0 calc(100% - var(--bar-percent)) 0 var(--bar-start-percent, 0%) round var(--bar-card-fill-radius)
+      );
+    }
+    bar-card-currentbar.currentbar-direction-up {
+      clip-path: inset(
+        calc(100% - var(--bar-percent)) 0 var(--bar-start-percent, 0%) 0 round var(--bar-card-fill-radius)
       );
     }
     bar-card-targetbar {
@@ -1015,7 +1024,8 @@ const styles = b `
       filter: brightness(0.66);
       opacity: 0.33;
     }
-    bar-card-markerbar {
+    bar-card-markerbar,
+    bar-card-originbar {
       background: var(--bar-color);
       filter: brightness(0.75);
       opacity: 50%;
@@ -1355,6 +1365,17 @@ function computeBar(hass, config) {
     else
         percent = NO_READING.has(raw) ? 0 : 100;
     const target = resolveNumber(hass, config.target);
+    // An origin above the minimum fills from there to the value, both ways (issue #11):
+    // with -12000 to 12000 and origin 0, 3000 fills 50-62.5% and -3000 fills 37.5-50%.
+    const origin = resolveNumber(hass, config.origin);
+    const originPercent = !Number.isNaN(origin) && origin > min ? percentOf(Math.min(origin, max), min, max, config.direction) : undefined;
+    let fillStart = 0;
+    let fillEnd = percent;
+    if (originPercent !== undefined) {
+        const from = Number.isNaN(value) ? originPercent : percent;
+        fillStart = Math.min(originPercent, from);
+        fillEnd = Math.max(originPercent, from);
+    }
     return {
         config,
         stateObj,
@@ -1370,6 +1391,9 @@ function computeBar(hass, config) {
         minText: formatNumber(min, decimalsOf(min), hass.locale),
         maxText: formatNumber(max, decimalsOf(max), hass.locale),
         percent,
+        originPercent,
+        fillStart,
+        fillEnd,
         targetPercent: Number.isNaN(target) ? undefined : percentOf(target, min, max, config.direction),
         hidden: section?.hide === true,
     };
@@ -1620,6 +1644,12 @@ class BarCard extends i$1 {
             alignItems = 'center';
             barWidth = `width: ${config.width}`;
         }
+        // border_radius sets the corner radius of the bar and its fill (issue #15). It is set on
+        // the background, so a theme's value is replaced but a card-mod rule on the bars still wins.
+        const radius = config.border_radius;
+        const barRadius = radius === undefined || radius === null || radius === ''
+            ? ''
+            : `--bar-card-border-radius: ${typeof radius === 'number' ? `${radius}px` : radius};`;
         // The background-size animation draws 1% of a gradient image, so its size is percent x 100.
         const animation = indicator.animation ? `animation-${indicator.animation}${up ? '-vertical' : ''}` : '';
         const animationDirection = up ? 'bottom' : 'right';
@@ -1634,7 +1664,7 @@ class BarCard extends i$1 {
       <bar-card-card style="flex-direction: ${flexDirection}; align-items: ${alignItems};">
         ${iconOutside} ${indicatorOutside} ${nameOutside}
         <bar-card-background
-          style="margin: ${backgroundMargin}; height: ${barHeight}${typeof barHeight === 'number' ? 'px' : ''}; ${barWidth}"
+          style="margin: ${backgroundMargin}; height: ${barHeight}${typeof barHeight === 'number' ? 'px' : ''}; ${barWidth} ${barRadius}"
           role=${interactive ? 'button' : 'img'}
           tabindex=${interactive ? '0' : A}
           aria-label=${label}
@@ -1643,7 +1673,7 @@ class BarCard extends i$1 {
           @action=${(ev) => this._fireAction(config, ev.detail.action)}
         >
           <bar-card-backgroundbar style="--bar-color: ${bar.color};"></bar-card-backgroundbar>
-          ${config.animation?.state === 'on'
+          ${config.animation?.state === 'on' && bar.originPercent === undefined
             ? b `
                 <bar-card-animationbar
                   style="animation: ${animation} ${config.animation.speed}s infinite ease-out;
@@ -1655,8 +1685,14 @@ class BarCard extends i$1 {
               `
             : ''}
           <bar-card-currentbar
-            style="--bar-color: ${bar.color}; --bar-percent: ${bar.percent}%; --bar-direction: ${barDirection}"
+            class="${up ? 'currentbar-direction-up' : ''}"
+            style="--bar-color: ${bar.color}; --bar-start-percent: ${bar.fillStart}%; --bar-percent: ${bar.fillEnd}%; --bar-direction: ${barDirection}"
           ></bar-card-currentbar>
+          ${bar.originPercent !== undefined
+            ? b `<bar-card-originbar
+                style="--bar-color: ${bar.color}; ${markerDirection}: calc(${bar.originPercent}% - 1px); ${markerStyle}"
+              ></bar-card-originbar>`
+            : ''}
           ${bar.targetPercent !== undefined
             ? b `
                 <bar-card-targetbar

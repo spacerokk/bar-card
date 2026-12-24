@@ -137,12 +137,19 @@ export const styles = html`
       filter: brightness(0.5);
       opacity: 0.25;
     }
+    /* The fill is the bar color clipped to --bar-start-percent .. --bar-percent, with the
+       bar's corner radius on both ends of the fill (issue #15). The 0px fallback matters: an
+       undefined radius would make the whole clip-path invalid and show a full bar. */
     bar-card-currentbar {
-      background: linear-gradient(
-        to var(--bar-direction),
-        var(--bar-color) var(--bar-percent),
-        #0000 var(--bar-percent),
-        #0000 var(--bar-percent)
+      --bar-card-fill-radius: var(--bar-card-border-radius, var(--ha-card-border-radius, 0px));
+      background: var(--bar-color);
+      clip-path: inset(
+        0 calc(100% - var(--bar-percent)) 0 var(--bar-start-percent, 0%) round var(--bar-card-fill-radius)
+      );
+    }
+    bar-card-currentbar.currentbar-direction-up {
+      clip-path: inset(
+        calc(100% - var(--bar-percent)) 0 var(--bar-start-percent, 0%) 0 round var(--bar-card-fill-radius)
       );
     }
     bar-card-targetbar {
@@ -157,7 +164,8 @@ export const styles = html`
       filter: brightness(0.66);
       opacity: 0.33;
     }
-    bar-card-markerbar {
+    bar-card-markerbar,
+    bar-card-originbar {
       background: var(--bar-color);
       filter: brightness(0.75);
       opacity: 50%;

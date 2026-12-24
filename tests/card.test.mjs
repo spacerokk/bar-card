@@ -493,6 +493,124 @@ describe('actions and accessibility', () => {
   });
 });
 
+describe('origin: bars that grow both ways (issue #11)', () => {
+  const POWER = { entity: 'sensor.p', min: -12000, max: 12000, origin: 0 };
+  const render = (state, config = {}, more = {}) =>
+    makeCard({ ...POWER, ...config }, { 'sensor.p': num(state), ...more }).render();
+  const fill = (t) => {
+    const el = find(t, 'bar-card-currentbar');
+    return [cssVar(el, '--bar-start-percent'), cssVar(el, '--bar-percent')];
+  };
+  const originAt = (t) => findAll(t, 'bar-card-originbar')[0]?.attrs.style.match(/(left|bottom): calc\(([^%]+)%/)?.[2];
+
+  test('a positive value fills right of the origin, a negative one left of it, zero not at all', () => {
+    assert.deepEqual(fill(render('3000')), ['50%', '62.5%']);
+    assert.deepEqual(fill(render('-3000')), ['37.5%', '50%']);
+    assert.deepEqual(fill(render('0')), ['50%', '50%']);
+    assert.equal(originAt(render('0')), '50');
+  });
+
+  test('values past min or max stop at the bar end', () => {
+    assert.deepEqual(fill(render('20000')), ['50%', '100%']);
+    assert.deepEqual(fill(render('-20000')), ['0%', '50%']);
+  });
+
+  test('a reverse direction mirrors the fill', () => {
+    assert.deepEqual(fill(render('3000', { direction: 'right-reverse' })), ['37.5%', '50%']);
+  });
+
+  test('direction up clips from the bottom and draws the origin line across', () => {
+    const t = render('3000', { direction: 'up' });
+    assert.equal(find(t, 'bar-card-currentbar').attrs.class, 'currentbar-direction-up');
+    assert.deepEqual(fill(t), ['50%', '62.5%']);
+    assert.match(find(t, 'bar-card-originbar').attrs.style, /bottom: calc\(50% - 1px\); height: 2px; width: 100%;/);
+  });
+
+  test('an origin above max fills down from the top end', () => {
+    assert.deepEqual(fill(render('0', { origin: 50000 })), ['50%', '100%']);
+  });
+
+  test('an origin at or below min, unset or unresolved fills from the start as before', () => {
+    for (const origin of [-12000, -50000, undefined, 'sensor.missing', 'abc']) {
+      const t = render('3000', { origin });
+      assert.deepEqual(fill(t), ['0%', '62.5%'], String(origin));
+      assert.equal(findAll(t, 'bar-card-originbar').length, 0, String(origin));
+    }
+  });
+
+  test('an origin from an entity, which also repaints the card', () => {
+    assert.deepEqual(fill(render('3000', { origin: 'sensor.o' }, { 'sensor.o': num('6000') })), ['62.5%', '75%']);
+    const card = makeCard({ ...POWER, origin: 'sensor.o' }, { 'sensor.p': num('1'), 'sensor.o': num('0') });
+    const oldHass = card.hass;
+    card.hass = makeHass({ 'sensor.p': num('1'), 'sensor.o': num('5') });
+    assert.equal(card.shouldUpdate(new Map([['hass', oldHass]])), true);
+  });
+
+  test('no reading draws no fill', () => {
+    assert.deepEqual(fill(render('unavailable')), ['50%', '50%']);
+    assert.deepEqual(fill(render('on')), ['50%', '50%']);
+  });
+
+  test('the charge animation is off with an origin, and on without one', () => {
+    const animated = { animation: { state: 'on', speed: 5 } };
+    assert.equal(findAll(render('3000', animated), 'bar-card-animationbar').length, 0);
+    assert.equal(findAll(render('3000', { ...animated, origin: undefined }), 'bar-card-animationbar').length, 1);
+  });
+
+  test('severity ranges color each side; the target band and value text are unchanged', () => {
+    const severity = [{ from: -12000, to: 0, color: 'green' }, { from: 0.001, to: 12000, color: 'red' }];
+    assert.equal(cssVar(find(render('-3000', { severity }), 'bar-card-currentbar'), '--bar-color'), 'green');
+    assert.equal(cssVar(find(render('3000', { severity }), 'bar-card-currentbar'), '--bar-color'), 'red');
+    const t = render('3000', { target: 6000 });
+    assert.equal(cssVar(find(t, 'bar-card-targetbar'), '--bar-percent'), '62.5%');
+    assert.equal(cssVar(find(t, 'bar-card-targetbar'), '--bar-target-percent'), '75%');
+    assert.equal(find(render('-3000'), 'bar-card-value').text, '-3,000');
+  });
+
+  test('computeBar reports the origin and fill', () => {
+    const bar = bundle.computeBar(makeHass({ 'sensor.p': num('-3000') }), { ...POWER, direction: 'right' });
+    assert.deepEqual([bar.percent, bar.originPercent, bar.fillStart, bar.fillEnd], [37.5, 50, 37.5, 50]);
+  });
+});
+
+describe('border_radius (issue #15)', () => {
+  const style = (border_radius) =>
+    backgrounds(makeCard({ entity: 'sensor.a', border_radius }, { 'sensor.a': num('1') }).render())[0].attrs.style;
+
+  test('a number is pixels, a string is used as written, blank leaves the theme in charge', () => {
+    assert.match(style(12), /--bar-card-border-radius: 12px;/);
+    assert.match(style('0.4em'), /--bar-card-border-radius: 0.4em;/);
+    for (const blank of [undefined, null, '']) assert.doesNotMatch(style(blank), /border-radius/);
+  });
+
+  test('per entity, through the card setting', () => {
+    const t = makeCard(
+      { entities: ['sensor.a', { entity: 'sensor.a', border_radius: 4 }], border_radius: 10 },
+      { 'sensor.a': num('1') },
+    ).render();
+    assert.match(backgrounds(t)[0].attrs.style, /--bar-card-border-radius: 10px;/);
+    assert.match(backgrounds(t)[1].attrs.style, /--bar-card-border-radius: 4px;/);
+  });
+
+  test('the fill is clipped with the bar radius at both ends, with a 0px fallback', () => {
+    const css = toHTML(makeCard({ entity: 'sensor.a' }, { 'sensor.a': num('1') }).render()).match(/<style>([\s\S]*?)<\/style>/)[1];
+    const body = (selector) => css.match(new RegExp(`(^|\\n)\\s*${selector} \\{([^}]*)\\}`))[2].replace(/\s+/g, ' ');
+    const current = body('bar-card-currentbar');
+    assert.match(current, /--bar-card-fill-radius: var\(--bar-card-border-radius, var\(--ha-card-border-radius, 0px\)\)/);
+    assert.match(current, /background: var\(--bar-color\)/);
+    assert.match(current, /clip-path: inset\( 0 calc\(100% - var\(--bar-percent\)\) 0 var\(--bar-start-percent, 0%\) round var\(--bar-card-fill-radius\) \)/);
+    assert.match(body('bar-card-currentbar.currentbar-direction-up'),
+      /clip-path: inset\( calc\(100% - var\(--bar-percent\)\) 0 var\(--bar-start-percent, 0%\) 0 round var\(--bar-card-fill-radius\) \)/);
+  });
+
+  test('without an origin the fill still starts at 0% (horizontal bars have no class)', () => {
+    const el = find(makeCard({ entity: 'sensor.a' }, { 'sensor.a': num('40') }).render(), 'bar-card-currentbar');
+    assert.equal(cssVar(el, '--bar-start-percent'), '0%');
+    assert.equal(cssVar(el, '--bar-percent'), '40%');
+    assert.equal(el.attrs.class, '');
+  });
+});
+
 describe('text contrast (guide D1)', () => {
   const css = () => {
     const t = makeCard({ entity: 'sensor.a' }, { 'sensor.a': num('1') }).render();

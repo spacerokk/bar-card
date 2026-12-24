@@ -171,6 +171,9 @@ describe('entities', () => {
     fields('Minimum')[0].attrs['@value-changed']({ detail: { value: '5' } });
     fields('Maximum')[0].attrs['@value-changed']({ detail: { value: 'sensor.max' } });
     fields('Target')[0].attrs['@value-changed']({ detail: { value: ' ' } });
+    fields('Zero point')[1].attrs['@value-changed']({ detail: { value: '-5' } });
+    assert.equal(lastConfig(editor).entities[1].origin, -5);
+    fields('Zero point')[1].attrs['@value-changed']({ detail: { value: '' } });
     fields('Decimal places')[0].attrs['@value-changed']({ detail: { value: 2 } });
     fields('Unit')[0].attrs['@value-changed']({ detail: { value: 'kW' } });
     assert.deepEqual(lastConfig(editor).entities, [
@@ -229,12 +232,22 @@ describe('card and value settings', () => {
     change(editor.render(), 'Minimum', '-5.5');
     change(editor.render(), 'Maximum', 'sensor.max');
     change(editor.render(), 'Target', '0');
+    change(editor.render(), 'Zero point', '0');
+    change(editor.render(), 'Corner radius', '8');
     change(editor.render(), 'Decimal places', '1');
     change(editor.render(), 'Unit', '%');
     assert.deepEqual(lastConfig(editor), {
       ...BASE, entity: 'sensor.a', title: 'Power', color: 'var(--red-color)', height: 40, width: '70%', direction: 'up',
-      min: -5.5, max: 'sensor.max', target: 0, decimal: 1, unit_of_measurement: '%',
+      min: -5.5, max: 'sensor.max', target: 0, origin: 0, border_radius: 8, decimal: 1, unit_of_measurement: '%',
     });
+    change(editor.render(), 'Zero point', 'sensor.zero');
+    change(editor.render(), 'Corner radius', '0.5em');
+    assert.equal(lastConfig(editor).origin, 'sensor.zero');
+    assert.equal(lastConfig(editor).border_radius, '0.5em');
+    change(editor.render(), 'Zero point', '');
+    change(editor.render(), 'Corner radius', '');
+    assert.equal('origin' in lastConfig(editor), false);
+    assert.equal('border_radius' in lastConfig(editor), false);
     change(editor.render(), 'Decimal places', undefined);
     change(editor.render(), 'Height', '3em');
     change(editor.render(), 'Target', null);

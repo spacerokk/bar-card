@@ -54,6 +54,7 @@ export interface BarCardConfig {
   entities?: (string | Partial<BarCardConfig>)[];
   animation: AnimationConfig;
   attribute?: string;
+  border_radius?: string | number;
   color: string;
   columns: number | string;
   complementary?: boolean;
@@ -69,6 +70,7 @@ export interface BarCardConfig {
   max: number | string;
   min: number | string;
   name?: string;
+  origin?: number | string;
   positions: Positions;
   severity?: SeveritySection[];
   stack?: string;

@@ -64,7 +64,13 @@ export interface BarModel {
   /** Min and max in the user's number format, for the min/max labels. */
   minText: string;
   maxText: string;
+  /** Where the value sits on the bar, 0-100 (reverse directions counted from the far end). */
   percent: number;
+  /** Where the fill starts when an origin inside the range is set, else undefined. */
+  originPercent: number | undefined;
+  /** The filled part of the bar: from fillStart to fillEnd percent. */
+  fillStart: number;
+  fillEnd: number;
   targetPercent: number | undefined;
   hidden: boolean;
 }
@@ -162,6 +168,19 @@ export function computeBar(hass: HomeAssistant, config: BarCardConfig): BarModel
 
   const target = resolveNumber(hass, config.target);
 
+  // An origin above the minimum fills from there to the value, both ways (issue #11):
+  // with -12000 to 12000 and origin 0, 3000 fills 50-62.5% and -3000 fills 37.5-50%.
+  const origin = resolveNumber(hass, config.origin);
+  const originPercent =
+    !Number.isNaN(origin) && origin > min ? percentOf(Math.min(origin, max), min, max, config.direction) : undefined;
+  let fillStart = 0;
+  let fillEnd = percent;
+  if (originPercent !== undefined) {
+    const from = Number.isNaN(value) ? originPercent : percent;
+    fillStart = Math.min(originPercent, from);
+    fillEnd = Math.max(originPercent, from);
+  }
+
   return {
     config,
     stateObj,
@@ -177,6 +196,9 @@ export function computeBar(hass: HomeAssistant, config: BarCardConfig): BarModel
     minText: formatNumber(min, decimalsOf(min), hass.locale),
     maxText: formatNumber(max, decimalsOf(max), hass.locale),
     percent,
+    originPercent,
+    fillStart,
+    fillEnd,
     targetPercent: Number.isNaN(target) ? undefined : percentOf(target, min, max, config.direction),
     hidden: section?.hide === true,
   };
@@ -440,6 +462,13 @@ export class BarCard extends LitElement {
       alignItems = 'center';
       barWidth = `width: ${config.width}`;
     }
+    // border_radius sets the corner radius of the bar and its fill (issue #15). It is set on
+    // the background, so a theme's value is replaced but a card-mod rule on the bars still wins.
+    const radius = config.border_radius;
+    const barRadius =
+      radius === undefined || radius === null || radius === ''
+        ? ''
+        : `--bar-card-border-radius: ${typeof radius === 'number' ? `${radius}px` : radius};`;
 
     // The background-size animation draws 1% of a gradient image, so its size is percent x 100.
     const animation = indicator.animation ? `animation-${indicator.animation}${up ? '-vertical' : ''}` : '';
@@ -457,7 +486,7 @@ export class BarCard extends LitElement {
       <bar-card-card style="flex-direction: ${flexDirection}; align-items: ${alignItems};">
         ${iconOutside} ${indicatorOutside} ${nameOutside}
         <bar-card-background
-          style="margin: ${backgroundMargin}; height: ${barHeight}${typeof barHeight === 'number' ? 'px' : ''}; ${barWidth}"
+          style="margin: ${backgroundMargin}; height: ${barHeight}${typeof barHeight === 'number' ? 'px' : ''}; ${barWidth} ${barRadius}"
           role=${interactive ? 'button' : 'img'}
           tabindex=${interactive ? '0' : nothing}
           aria-label=${label}
@@ -466,7 +495,7 @@ export class BarCard extends LitElement {
           @action=${(ev: CustomEvent) => this._fireAction(config, ev.detail.action)}
         >
           <bar-card-backgroundbar style="--bar-color: ${bar.color};"></bar-card-backgroundbar>
-          ${config.animation?.state === 'on'
+          ${config.animation?.state === 'on' && bar.originPercent === undefined
             ? html`
                 <bar-card-animationbar
                   style="animation: ${animation} ${config.animation.speed}s infinite ease-out;
@@ -478,8 +507,14 @@ export class BarCard extends LitElement {
               `
             : ''}
           <bar-card-currentbar
-            style="--bar-color: ${bar.color}; --bar-percent: ${bar.percent}%; --bar-direction: ${barDirection}"
+            class="${up ? 'currentbar-direction-up' : ''}"
+            style="--bar-color: ${bar.color}; --bar-start-percent: ${bar.fillStart}%; --bar-percent: ${bar.fillEnd}%; --bar-direction: ${barDirection}"
           ></bar-card-currentbar>
+          ${bar.originPercent !== undefined
+            ? html`<bar-card-originbar
+                style="--bar-color: ${bar.color}; ${markerDirection}: calc(${bar.originPercent}% - 1px); ${markerStyle}"
+              ></bar-card-originbar>`
+            : ''}
           ${bar.targetPercent !== undefined
             ? html`
                 <bar-card-targetbar

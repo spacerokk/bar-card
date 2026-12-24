@@ -60,11 +60,11 @@ export function resolveNumber(hass: HomeAssistant | undefined, value: unknown): 
   return NaN;
 }
 
-/** Entity ids a bar reads: its entity plus any min, max or target given as an entity. */
+/** Entity ids a bar reads: its entity plus any min, max, target or origin given as an entity. */
 export function referencedEntities(config: BarCardConfig): string[] {
   const ids: string[] = [];
   if (typeof config.entity === 'string' && config.entity) ids.push(config.entity);
-  for (const value of [config.min, config.max, config.target]) {
+  for (const value of [config.min, config.max, config.target, config.origin]) {
     if (typeof value === 'string' && Number.isNaN(toNumber(value)) && value.includes('.')) ids.push(value);
   }
   return ids;
